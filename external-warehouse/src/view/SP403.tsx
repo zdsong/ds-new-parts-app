@@ -229,7 +229,6 @@ const SP403: React.FC = () => {
                             label="品目コード"
                             structure="top-bottom"
                             sx={spFormInputSx}
-                            placeholder="入力してください"
                         />
                         <FormInput
                             type={'text'}
@@ -237,7 +236,6 @@ const SP403: React.FC = () => {
                             label="品目名"
                             structure="top-bottom"
                             sx={spFormInputSx}
-                            placeholder="入力してください"
                         />
                     </div>
                     <div style={spSx.buttonBar}>

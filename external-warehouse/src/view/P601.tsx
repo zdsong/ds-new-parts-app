@@ -299,7 +299,6 @@ const P601: React.FC = () => {
                             type={'text'}
                             source="locCd"
                             label="ロケ番"
-                            placeholder="入力してください"
                         />
                     </div>
                     <div style={searchButtonBarStyle}>

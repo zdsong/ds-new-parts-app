@@ -206,7 +206,6 @@ const SP304: React.FC = () => {
                             label="パレット番号"
                             structure="top-bottom"
                             sx={spFormInputSx}
-                            placeholder="入力してください"
                         />
                         <FormInput
                             type={'text'}
@@ -214,7 +213,6 @@ const SP304: React.FC = () => {
                             label="保管期間"
                             structure="top-bottom"
                             sx={spFormInputSx}
-                            placeholder="入力してください"
                         />
                         <FormInput
                             type={'filter-select'}

@@ -310,7 +310,6 @@ const P604: React.FC = () => {
                             type={'text'}
                             source="userName"
                             label="ユーザー名"
-                            placeholder="入力してください"
                         />
                         <div style={{ gridColumn: '1 / -1' }}>
                             <FormInput

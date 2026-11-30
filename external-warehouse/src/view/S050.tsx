@@ -335,7 +335,6 @@ const S050: React.FC = () => {
                             type={'text'}
                             source="menuName"
                             label="メニュー名"
-                            placeholder="メニュー名を入力してください"
                         />
                         <FormInput
                             type={'filter-select'}

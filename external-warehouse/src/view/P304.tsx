@@ -520,13 +520,11 @@ const P304: React.FC = () => {
                             type={'text'}
                             source="palletNo"
                             label="パレット番号"
-                            placeholder="入力してください"
                         />
                         <FormInput
                             type={'text'}
                             source="storagePeriod"
                             label="保管期間"
-                            placeholder="入力してください"
                         />
                         <FormInput
                             type={'filter-select'}
@@ -555,7 +553,6 @@ const P304: React.FC = () => {
                                 label="備考"
                                 multiline
                                 inputHeight={96}
-                                placeholder="入力してください"
                             />
                         </div>
                     </div>
