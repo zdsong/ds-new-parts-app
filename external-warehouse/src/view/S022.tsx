@@ -8,7 +8,7 @@ import { ColDef } from 'ag-grid-community';
 import { useNavigate, useLocation} from 'react-router-dom';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
-import { buttonSx, formSx, tableSx } from '../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../styles/commonSX';
 import useApiRequest from '../adapters/apiUtil';
 import ResultGrid, { ResultGridRef } from '../compontent/ResultGrid';
 import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from '@mui/material';
@@ -221,14 +221,14 @@ const S022: React.FC = () => {
 
     return (
         <PageContainer titleUnderline bottomSpace title={'辞書明細 - ' + dictType}>
-            <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="検索条件" border={false}>
+            <div style={sectionTitleStyle}>検索条件</div>
                 <SimpleForm 
                     sx={formSx.formContainer} 
                     onSubmit={handleSearch} 
                     toolbar={false}
                     defaultValues={searchForm}
                 >
-                    <div style={formSx.form1}>
+                    <div style={formSx.form2}>
                         <FormInput
                             type={'text'}
                             source="dictLabel"
@@ -245,24 +245,16 @@ const S022: React.FC = () => {
                             label="ステータス"
                             choices={sysJobStatus}
                         />
-                        <div style={buttonSx.buttonBar}>
-                            <button 
-                                style={buttonSx.button}  
-                                type="submit"
-                            >
-                                検索
-                            </button>
-                            <button 
-                                style={buttonSx.button}
-                                type="button"
-                                onClick={handleReset}
-                            >
-                                リセット
-                            </button>
-                        </div>
+                    </div>
+                    <div style={searchButtonBarStyle}>
+                        <button style={outlineButtonStyle} type="button" onClick={handleReset}>
+                            リセット
+                        </button>
+                        <button style={buttonSx.button} type="submit">
+                            検索
+                        </button>
                     </div>
                 </SimpleForm>
-            </CustomCard>
             
             <CustomCard plain sx={{ width: '100%', padding: 0 }} titleVariant={'body1'} title="辞書明細リスト" border={false}>
                 <div style={buttonSx.buttonBar}>

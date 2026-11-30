@@ -5,7 +5,7 @@ import CustomCard from '../compontent/CustomCard';
 import { useNavigate } from 'react-router-dom';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
-import { buttonSx, formSx, tableSx } from '../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../styles/commonSX';
 import ResultGrid, { DEFAULT_PAGE_SIZE, ResultGridRef } from '../compontent/ResultGrid';
 import useApiRequest from '../adapters/apiUtil';
 
@@ -166,14 +166,14 @@ const C013: React.FC<SearchFormProps> = () => {
 
   return (
     <PageContainer titleUnderline bottomSpace title={'ユーザ管理'}>
-      <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="検索条件">
+      <div style={sectionTitleStyle}>検索条件</div>
         <SimpleForm
           sx={formSx.formContainer}
           onSubmit={handleSearch}
           toolbar={false}
           defaultValues={searchForm}
         >
-          <div style={formSx.form1}>
+          <div style={formSx.form2}>
             <FormInput
               type={'text-halfwidth'}
               source="userName"
@@ -223,19 +223,18 @@ const C013: React.FC<SearchFormProps> = () => {
             }));}}
             />
           </div>
-          <div style={buttonSx.buttonBar}>
+          <div style={searchButtonBarStyle}>
+            <button style={outlineButtonStyle} type='button' onClick={handleClear}>
+              クリア
+            </button>
             <button
               style={buttonSx.button}
               type="submit"
             >
               検索
             </button>
-            <button style={{...buttonSx.button, backgroundColor: 'gray'}} type='button' onClick={handleClear}>
-              クリア
-            </button>
           </div>
         </SimpleForm>
-      </CustomCard>
 
       <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title={'ユーザ一覧'} border={false}>
         <div style={{...buttonSx.buttonBar, paddingRight: '20px'}}>

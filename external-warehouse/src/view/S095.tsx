@@ -4,7 +4,7 @@ import CustomCard from '../compontent/CustomCard';
 import { ColDef } from 'ag-grid-community';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
-import { buttonSx, formSx, tableSx } from '../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../styles/commonSX';
 import { Schedule } from '@mui/icons-material';
 import useApiRequest from '../adapters/apiUtil';
 import { useNavigate } from 'react-router-dom';
@@ -373,9 +373,9 @@ const S095: React.FC = () => {
                     </div>
                 </div>
             )}
-            <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="検索条件" border={false}>
+            <div style={sectionTitleStyle}>検索条件</div>
                 <SimpleForm sx={formSx.formContainer} onSubmit={handleSearch} toolbar={false} values={searchParams}>
-                    <div style={formSx.form1}>
+                    <div style={formSx.form2}>
                         <FormInput
                             type={'text'}
                             source="jobName"
@@ -399,39 +399,31 @@ const S095: React.FC = () => {
                             source="createTime"
                             label="実行時間"
                         />
-                        <div></div>
-                        <div style={buttonSx.buttonBar}>
-                            <button 
-                                style={buttonSx.button}  
-                                type="submit"
-                            >
-                                検索
-                            </button>
-                            <button 
-                                style={buttonSx.button}
-                                type="button"
-                                onClick={() => {
-                                        if (createTimeRef.current) {
-                                            (createTimeRef.current as any).clear();
-                                        }
-                                        setSearchParams({
-                                            jobName: '',
-                                            jobGroup: '',
-                                            status: '',
-                                            createTime: {}
-                                        });                                        
-                                        setPageNum(1);
-                                    }}
-                            >
-                                リセット
-                            </button>
-                        </div>
                     </div>
-                    <div style={formSx.form2}>
-
+                    <div style={searchButtonBarStyle}>
+                        <button
+                            style={outlineButtonStyle}
+                            type="button"
+                            onClick={() => {
+                                if (createTimeRef.current) {
+                                    (createTimeRef.current as any).clear();
+                                }
+                                setSearchParams({
+                                    jobName: '',
+                                    jobGroup: '',
+                                    status: '',
+                                    createTime: {}
+                                });
+                                setPageNum(1);
+                            }}
+                        >
+                            リセット
+                        </button>
+                        <button style={buttonSx.button} type="submit">
+                            検索
+                        </button>
                     </div>
                 </SimpleForm>
-            </CustomCard>
             
             <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="スケジュール・ログ・リスト" border={false}>
                 <div style={buttonSx.buttonBar}>

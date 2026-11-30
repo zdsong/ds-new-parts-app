@@ -12,7 +12,7 @@ import useApiRequest from '../adapters/apiUtil';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
 import ResultGrid from '../compontent/ResultGrid';
-import { buttonSx, formSx, tableSx } from '../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle, resultSectionTitleStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../styles/commonSX';
 import { normalizeChoiceValue } from '../utils/palletData';
 
 /**
@@ -55,27 +55,6 @@ const INITIAL_CONDITION: SearchCondition = {
     location: '',
     itemCode: '',
     itemName: '',
-};
-
-const sectionTitleStyle: React.CSSProperties = {
-    fontSize: '15px',
-    fontWeight: 700,
-    margin: '8px 0 10px',
-};
-
-const searchButtonBarStyle: React.CSSProperties = {
-    width: '100%',
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: '1rem',
-    marginTop: '1rem',
-};
-
-const outlineButtonStyle: React.CSSProperties = {
-    ...buttonSx.button,
-    backgroundColor: '#ffffff',
-    color: 'var(--mui-page-header-color)',
-    border: '1px solid var(--mui-page-header-color)',
 };
 
 const linkStyle: React.CSSProperties = {
@@ -241,7 +220,7 @@ const P501: React.FC = () => {
 
     return (
         <PageContainer title="在庫一覧" titleUnderline bottomSpace>
-            <div style={sectionTitleStyle}>■検索条件</div>
+            <div style={sectionTitleStyle}>検索条件</div>
             <SimpleForm
                 key={formVersion}
                 sx={formSx.formContainer}
@@ -281,7 +260,7 @@ const P501: React.FC = () => {
                 </div>
             </SimpleForm>
 
-            <div style={{ ...sectionTitleStyle, marginTop: '22px' }}>■検索結果一覧</div>
+            <div style={resultSectionTitleStyle}>検索結果一覧</div>
             <ResultGrid<StockRow>
                 columnDefs={columnDefs}
                 rowData={rows}

@@ -13,7 +13,7 @@ import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
 import ResultGrid from '../compontent/ResultGrid';
 import useApiRequest from '../adapters/apiUtil';
-import { buttonSx, formSx, tableSx } from '../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../styles/commonSX';
 import { printPalletNumberSheet } from '../utils/palletNumberSheet';
 import { buildPalletLabels } from '../utils/palletData';
 
@@ -507,7 +507,7 @@ const P304: React.FC = () => {
     return (
         <PageContainer title={'パレット番号一覧'} titleUnderline bottomSpace>
             {/* 検索条件 */}
-            <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="検索条件" border={false}>
+            <div style={sectionTitleStyle}>検索条件</div>
                 <SimpleForm
                     key={formVersion}
                     sx={formSx.formContainer}
@@ -561,7 +561,7 @@ const P304: React.FC = () => {
                     </div>
 
                     <div style={searchButtonBarStyle}>
-                        <button style={buttonSx.button} type="button" onClick={handleClear}>
+                        <button style={outlineButtonStyle} type="button" onClick={handleClear}>
                             クリア
                         </button>
                         <button style={buttonSx.button} type="submit">
@@ -569,7 +569,6 @@ const P304: React.FC = () => {
                         </button>
                     </div>
                 </SimpleForm>
-            </CustomCard>
 
             {/* 検索結果 */}
             <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="検索結果" border={false}>
@@ -620,15 +619,6 @@ const P304: React.FC = () => {
             </div>
         </PageContainer>
     );
-};
-
-// 検索ボタン領域（フォームの下に右寄せで配置する）
-const searchButtonBarStyle: React.CSSProperties = {
-    width: '100%',
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: '1rem',
-    marginTop: '1rem',
 };
 
 // 検索結果ヘッダー（件数表示と番号表印刷ボタンを左右に配置する）

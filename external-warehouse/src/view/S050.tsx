@@ -23,7 +23,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CustomCard from '../compontent/CustomCard';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
-import { buttonSx, formSx } from '../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle } from '../styles/commonSX';
 import useApiRequest from '../adapters/apiUtil';
 
 // メニュー情報の型定義
@@ -322,7 +322,7 @@ const S050: React.FC = () => {
 
     return (
         <PageContainer titleUnderline bottomSpace title={'メニュー管理'}>
-            <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="検索条件" border={false}>
+            <div style={sectionTitleStyle}>検索条件</div>
                 <SimpleForm
                     sx={formSx.formContainer}
                     onSubmit={handleSearch}
@@ -330,7 +330,7 @@ const S050: React.FC = () => {
                     defaultValues={searchForm}
                     values={searchForm}
                 >
-                    <div style={formSx.form1}>
+                    <div style={formSx.form2}>
                         <FormInput
                             type={'text'}
                             source="menuName"
@@ -343,18 +343,16 @@ const S050: React.FC = () => {
                             label="ステータス"
                             choices={sysJobStatus}
                         />
-                        <div></div>
-                        <div style={buttonSx.buttonBar}>
-                            <button style={buttonSx.button} type="submit" onClick={fetchMenuList}>
-                                検索
-                            </button>
-                            <button style={buttonSx.button} type="button" onClick={handleReset}>
-                                リセット
-                            </button>
-                        </div>
+                    </div>
+                    <div style={searchButtonBarStyle}>
+                        <button style={outlineButtonStyle} type="button" onClick={handleReset}>
+                            リセット
+                        </button>
+                        <button style={buttonSx.button} type="submit" onClick={fetchMenuList}>
+                            検索
+                        </button>
                     </div>
                 </SimpleForm>
-            </CustomCard>
 
             <CustomCard plain sx={{ width: '100%', marginTop: 2 }} titleVariant={'body1'} title="メニュー一覧" border={false}>
                 <div style={buttonSx.buttonBar}>

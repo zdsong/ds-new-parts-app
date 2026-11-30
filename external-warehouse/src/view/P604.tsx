@@ -22,7 +22,7 @@ import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
 import ResultGrid, { DEFAULT_PAGE_SIZE } from '../compontent/ResultGrid';
 import useApiRequest from '../adapters/apiUtil';
-import { buttonSx, formSx, tableSx, choiceMarkSx } from '../styles/commonSX';
+import { buttonSx, formSx, tableSx, choiceMarkSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle } from '../styles/commonSX';
 
 /**
  * ユーザー倉庫関係一覧（P604）
@@ -82,14 +82,6 @@ const toTypeList = (value: any): string[] => {
         return value.split(',').map((item) => item.trim()).filter((item) => item !== '');
     }
     return [];
-};
-
-/** クリアボタン：白底・テーマ色の枠と文字（在庫一覧と同じ） */
-const outlineButtonStyle: React.CSSProperties = {
-    ...buttonSx.button,
-    backgroundColor: '#ffffff',
-    color: 'var(--mui-page-header-color)',
-    border: '1px solid var(--mui-page-header-color)',
 };
 
 const P604: React.FC = () => {
@@ -280,22 +272,16 @@ const P604: React.FC = () => {
 
     return (
         <PageContainer title={'ユーザー倉庫関係一覧'} titleUnderline bottomSpace>
-            <CustomCard
-                plain
-                sx={{ width: '100%' }}
-                titleVariant={'body1'}
-                title="検索条件"
-                border={false}
-                action={
-                    <button
-                        style={{ ...buttonSx.button, marginRight: '10px' }}
-                        type="button"
-                        onClick={() => navigate('/P605')}
-                    >
-                        新規追加
-                    </button>
-                }
-            >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                <div style={sectionTitleStyle}>検索条件</div>
+                <button
+                    style={buttonSx.button}
+                    type="button"
+                    onClick={() => navigate('/P605')}
+                >
+                    新規追加
+                </button>
+            </div>
                 <SimpleForm
                     key={formVersion}
                     sx={formSx.formContainer}
@@ -309,7 +295,7 @@ const P604: React.FC = () => {
                 >
                     <div
                         style={{
-                            ...formSx.form1,
+                            ...formSx.form2,
                             gridTemplateColumns: isNarrow ? '1fr' : '5fr 5fr',
                         }}
                     >
@@ -336,16 +322,7 @@ const P604: React.FC = () => {
                             />
                         </div>
                     </div>
-                    <div
-                        style={{
-                            width: '100%',
-                            display: 'flex',
-                            justifyContent: 'flex-end',
-                            gap: '1rem',
-                            marginTop: '1rem',
-                            marginBottom: '22px',
-                        }}
-                    >
+                    <div style={searchButtonBarStyle}>
                         <button style={outlineButtonStyle} type="button" onClick={handleClear}>
                             クリア
                         </button>
@@ -354,7 +331,6 @@ const P604: React.FC = () => {
                         </button>
                     </div>
                 </SimpleForm>
-            </CustomCard>
 
             <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="検索結果一覧" border={false}>
                 <ResultGrid<RelationRow>

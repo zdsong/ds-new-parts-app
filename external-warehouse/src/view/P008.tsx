@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ColDef } from 'ag-grid-community';
 import { SimpleForm, useNotify } from 'react-admin';
 import { useNavigate } from 'react-router-dom';
-import CustomCard from '../compontent/CustomCard';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
-import { buttonSx, formSx, tableSx } from '../styles/commonSX';
+import { bulkImportBarStyle, buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../styles/commonSX';
 import { Modal, Box, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
 import ResultGrid, { DEFAULT_PAGE_SIZE } from '../compontent/ResultGrid';
 import useApiRequest from '../adapters/apiUtil';
@@ -23,14 +22,6 @@ interface ItemRow {
 }
 
 interface SearchFormProps { }
-
-/** クリアボタン：白底・テーマ色の枠と文字（在庫一覧と同じ） */
-const outlineButtonStyle: React.CSSProperties = {
-    ...buttonSx.button,
-    backgroundColor: '#ffffff',
-    color: 'var(--mui-page-header-color)',
-    border: '1px solid var(--mui-page-header-color)',
-};
 
 const P008: React.FC<SearchFormProps> = () => {
   const [data, setData] = useState<ItemRow[]>([]);
@@ -181,12 +172,7 @@ const P008: React.FC<SearchFormProps> = () => {
 
   return (
     <PageContainer title={'品目マスタ'} titleUnderline bottomSpace>
-      {/* 検索条件カード */}
-      <CustomCard plain
-        sx={{ width: '100%', marginBottom: '20px', }}
-        titleVariant={'body1'}
-        title="検索条件"
-      >
+      <div style={sectionTitleStyle}>検索条件</div>
         <SimpleForm
           key={formKey}
           sx={formSx.formContainer}
@@ -194,7 +180,7 @@ const P008: React.FC<SearchFormProps> = () => {
           toolbar={false}
           defaultValues={searchForm}
         >
-          <div style={formSx.form1}>
+          <div style={formSx.form2}>
             <FormInput
               type={'text'}
               source="itemCode"
@@ -229,31 +215,18 @@ const P008: React.FC<SearchFormProps> = () => {
               choices={classificationOptions}
             />
           </div>
-          <div
-            style={{
-              width: '100%'
-            }}
-          >
-            <div style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '1rem',
-              marginTop: '1rem',
-              marginBottom: '22px',
-            }}>
+          <div style={searchButtonBarStyle}>
               <button style={outlineButtonStyle} type='button' onClick={handleClear}>
                 クリア
               </button>
               <button style={buttonSx.button} type="submit">
                 検索
               </button>
-            </div>
           </div>
         </SimpleForm>
-      </CustomCard>
 
       {/* 一括登録エリア */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px', gap: '10px' }}>
+      <div style={bulkImportBarStyle}>
         <span style={{ fontWeight: 'bold' }}>一括登録</span>
         <input
           type="text"

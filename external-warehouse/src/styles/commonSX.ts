@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /**
  * 単一選択・複数選択の印（ラジオ／チェック）。
  * 大きさ・余白・選択色を画面の共通色に揃える。
@@ -98,6 +100,46 @@ export const buttonSx = {
         color: '#666666',
     }
 }
+
+/** 検索条件・検索結果の見出し（P403） */
+export const sectionTitleStyle: CSSProperties = {
+    fontSize: '15px',
+    fontWeight: 700,
+    margin: '8px 0 10px',
+};
+
+/** 検索結果見出し。検索ボタンとの間隔を空ける */
+export const resultSectionTitleStyle: CSSProperties = {
+    ...sectionTitleStyle,
+    marginTop: '22px',
+};
+
+/** 検索ボタン行。右寄せ、クリアが左・検索が右 */
+export const searchButtonBarStyle: CSSProperties = {
+    width: '100%',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '1rem',
+    marginTop: '1rem',
+};
+
+/** 検索条件の下に置く一括登録の行 */
+export const bulkImportBarStyle: CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '10px',
+    marginTop: '22px',
+    marginBottom: '10px',
+};
+
+/** クリア。白地にテーマ色の枠と文字 */
+export const outlineButtonStyle: CSSProperties = {
+    ...buttonSx.button,
+    backgroundColor: '#ffffff',
+    color: 'var(--mui-page-header-color)',
+    border: '1px solid var(--mui-page-header-color)',
+};
 
 export const tableSx = {
 

@@ -31,7 +31,7 @@ import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
 import ResultGrid, { DEFAULT_PAGE_SIZE } from '../compontent/ResultGrid';
 import useApiRequest from '../adapters/apiUtil';
-import { buttonSx, formSx, tableSx } from '../styles/commonSX';
+import { bulkImportBarStyle, buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../styles/commonSX';
 import deleteIcon from '../assets/icons/delete-icon.png';
 
 /**
@@ -70,14 +70,6 @@ interface OptionItem {
 const normalizeChoiceValue = (value: any): string => {
     const normalized = value && typeof value === 'object' ? value.key : value;
     return normalized === undefined || normalized === null ? '' : String(normalized);
-};
-
-/** クリアボタン：白底・テーマ色の枠と文字（在庫一覧と同じ） */
-const outlineButtonStyle: React.CSSProperties = {
-    ...buttonSx.button,
-    backgroundColor: '#ffffff',
-    color: 'var(--mui-page-header-color)',
-    border: '1px solid var(--mui-page-header-color)',
 };
 
 const P601: React.FC = () => {
@@ -273,22 +265,16 @@ const P601: React.FC = () => {
 
     return (
         <PageContainer title={'ロケ番一覧'} titleUnderline bottomSpace>
-            {/* 検索条件 */}
-            <CustomCard plain
-                sx={{ width: '100%' }}
-                titleVariant={'body1'}
-                title="検索条件"
-                border={false}
-                action={
-                    <button
-                        style={{ ...buttonSx.button, marginRight: '10px' }}
-                        type="button"
-                        onClick={() => navigate('/P602')}
-                    >
-                        新規追加
-                    </button>
-                }
-            >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                <div style={sectionTitleStyle}>検索条件</div>
+                <button
+                    style={buttonSx.button}
+                    type="button"
+                    onClick={() => navigate('/P602')}
+                >
+                    新規追加
+                </button>
+            </div>
                 <SimpleForm
                     key={formVersion}
                     sx={formSx.formContainer}
@@ -298,7 +284,7 @@ const P601: React.FC = () => {
                 >
                     <div
                         style={{
-                            ...formSx.form1,
+                            ...formSx.form2,
                             gridTemplateColumns: isNarrow ? '1fr' : '5fr 5fr',
                         }}
                     >
@@ -316,16 +302,7 @@ const P601: React.FC = () => {
                             placeholder="入力してください"
                         />
                     </div>
-                    <div
-                        style={{
-                            width: '100%',
-                            display: 'flex',
-                            justifyContent: 'flex-end',
-                            gap: '1rem',
-                            marginTop: '1rem',
-                            marginBottom: '22px',
-                        }}
-                    >
+                    <div style={searchButtonBarStyle}>
                         <button style={outlineButtonStyle} type="button" onClick={handleClear}>
                             クリア
                         </button>
@@ -334,10 +311,9 @@ const P601: React.FC = () => {
                         </button>
                     </div>
                 </SimpleForm>
-            </CustomCard>
 
             {/* 一括登録エリア（P008と同じ配置） */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px', gap: '10px' }}>
+            <div style={bulkImportBarStyle}>
                 <span style={{ fontWeight: 'bold' }}>一括登録</span>
                 <input
                     type="text"
