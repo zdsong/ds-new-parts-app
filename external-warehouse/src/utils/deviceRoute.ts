@@ -5,13 +5,8 @@ import type { DeviceType } from './deviceUtil';
  *
  * 同じ機能を PC 向け／モバイル向けに作り分けている画面を [PC, SP] の組で定義する。
  * 画面を追加した場合は、この表に 1 行追加するだけで端末切り替え時の自動遷移が有効になる。
- * 例：['P303', 'SP303'] は、PC のパレット番号発番と SP のパレット番号発番が同じ機能であることを示す。
  */
-export const DEVICE_ROUTE_PAIRS: ReadonlyArray<readonly [string, string]> = [
-  ['P303', 'SP303'],
-  ['P304', 'SP304'],
-  ['P305', 'SP305'],
-];
+export const DEVICE_ROUTE_PAIRS: ReadonlyArray<readonly [string, string]> = [];
 
 /**
  * 指定した端末で表示すべきルートを返す

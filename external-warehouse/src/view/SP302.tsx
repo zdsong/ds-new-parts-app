@@ -10,6 +10,7 @@ import { spFormInputSx, spSx, SP_VALUE_INDENT, spSquareReadonlyStyle } from '../
 import {
     DEFAULT_QUANTITY,
     createDetailFromItem,
+    normalizeChoiceValue,
 } from '../utils/palletData';
 import type { ItemMaster, OptionItem, PalletDetailItem, PalletFormData } from '../utils/palletData';
 
@@ -19,19 +20,20 @@ import type { ItemMaster, OptionItem, PalletDetailItem, PalletFormData } from '.
  * 設計書：①パレット番号管理 3.1 積載製品の登録／積載部品の登録
  *   パレットに積載する製品（部品）を検索して登録する。
  *   - 基本情報はパレット番号と、追加した品目の件数を表示する。件数は入力しない。
- *   - 検索条件の「製品／部品」は前画面（SP301）で選んだ区分で固定し、変更できない。
+ *   - SP305 から来たときは「製品／部品」を固定し、検索結果の「追加」で明細を足す。
+ *   - SP301 から来たときは「製品／部品」を変更でき、検索結果の「選択」でその品目を SP301 へ戻す。
  *   - 検索結果は 品目コード・品目名・数量 の 3 項目のみ。数量は入力欄で直接変更できる。
- *   右上の「確認」でパレット番号発番（SP303）へ進む。
- *   ページ番号の下の「戻る」で、遷移元（SP301／SP303／SP305）へ戻る。
+ *   右上の「確認」は、追加した明細をまとめて戻り先へ渡す（SP301 の選択では使わない）。
+ *   ページ番号の下の「戻る」で、遷移元（SP301／SP305）または直前の画面へ戻る。
  */
 interface Sp302State {
     /** 区分（1:製品 / 3:部品） */
     category?: string;
     /** 既に追加済みの積載明細 */
     details?: PalletDetailItem[];
-    /** 戻り先のパレット情報（SP303／SP305 から遷移した場合） */
+    /** 戻り先のパレット情報（SP301／SP305 から遷移した場合） */
     pallet?: PalletFormData;
-    /** 確認後の戻り先（'/SP303' または '/SP305'）。未指定なら SP303 へ */
+    /** 確認後の戻り先（'/SP301' または '/SP305'）。未指定なら SP301 へ */
     returnTo?: string;
 }
 
@@ -64,8 +66,10 @@ const SP302: React.FC = () => {
 
     const state = (location.state || {}) as Sp302State;
 
-    // 区分（前画面から引き継ぐ。未指定時は製品）。検索条件では変更できない
-    const [category] = useState<string>(state.category || '1');
+    // SP301 から来たときは 1 件を選んで戻す。それ以外は従来どおり明細へ追加する
+    const selectMode = state.returnTo === '/SP301';
+    // 区分（前画面から引き継ぐ。未指定時は製品）。SP301 から来たときだけ変更できる
+    const [category, setCategory] = useState<string>(state.category || '1');
     // 積載明細（前画面から引き継いだ内容に、検索結果から追加していく）
     const [details, setDetails] = useState<PalletDetailItem[]>(state.details || []);
     // 検索条件（確定値）
@@ -163,6 +167,25 @@ const SP302: React.FC = () => {
         setDetails((prev) => [...prev, { ...createDetailFromItem(item), quantity }]);
     };
 
+    /**
+     * 選択：この 1 件の品目・数量・区分を SP301 へ戻す
+     * 区分は品目マスタの prhnmx を優先し、無いときは検索条件の製品／部品を使う。
+     */
+    const handleSelect = (item: ItemMaster & { prhnmx?: string }) => {
+        const quantity = Math.max(1, getQuantity(item.itemCode));
+        const categoryCode = String(item.prhnmx || item.itemCategory || category);
+        const line = { ...createDetailFromItem(item), quantity };
+        // 検索画面を履歴に残さない。確認後の「戻る」が品目検索に戻らないようにする
+        navigate(state.returnTo || '/SP301', {
+            replace: true,
+            state: {
+                category: categoryCode,
+                details: [line],
+                pallet: { ...(state.pallet || {}), quantity },
+            },
+        });
+    };
+
     /** 確認：積載明細を引き継いで次の画面へ進む */
     const handleConfirm = () => {
         if (details.length === 0) {
@@ -170,20 +193,25 @@ const SP302: React.FC = () => {
             return;
         }
         const nextState = { category, details, pallet: state.pallet };
-        navigate(state.returnTo || '/SP303', { state: nextState });
+        navigate(state.returnTo || '/SP301', { state: nextState });
     };
 
     /**
      * 戻る：ひとつ前の画面へ戻る
      *
-     * SP303／SP305 から「品目追加」で来た場合は、その画面へ編集途中の内容を
-     * 引き継いで戻る（戻り先は遷移元が渡す returnTo）。SP301 から来た場合は
-     * 製品・部品の選択に戻る。
+     * SP301／SP305 から「品目追加」で来た場合は、その画面へ編集途中の内容を
+     * 引き継いで戻る（戻り先は遷移元が渡す returnTo）。それ以外は直前の画面へ戻る。
      */
     const handleBack = () => {
-        navigate(state.returnTo || '/SP301', {
-            state: { category, details, pallet: state.pallet },
-        });
+        if (state.returnTo) {
+            // 品目検索を履歴から外し、開く前の入力画面へ戻す
+            navigate(state.returnTo, {
+                replace: true,
+                state: { category, details, pallet: state.pallet },
+            });
+            return;
+        }
+        navigate(-1);
     };
 
     const totalPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -197,17 +225,19 @@ const SP302: React.FC = () => {
                 <label style={spSx.title}>品目検索</label>
             </Box>
 
-            {/* タイトル直下の操作行（確認） */}
-            <Box sx={spSx.titleActionBar}>
-                <Box
-                    component="button"
-                    type="button"
-                    sx={spSx.actionButton}
-                    onClick={handleConfirm}
-                >
-                    確認
+            {/* タイトル直下の操作行（確認）。SP301 の選択では 1 件ずつ戻るため出さない */}
+            {!selectMode && (
+                <Box sx={spSx.titleActionBar}>
+                    <Box
+                        component="button"
+                        type="button"
+                        sx={spSx.actionButton}
+                        onClick={handleConfirm}
+                    >
+                        確認
+                    </Box>
                 </Box>
-            </Box>
+            )}
 
             {/* 基本情報と検索条件を 1 枚のカードにまとめる */}
             <Box sx={spSx.card}>
@@ -235,9 +265,11 @@ const SP302: React.FC = () => {
                             placeholder="未発番"
                             disabled
                         />
-                        <div style={addedCountStyle}>{`追加した品目（${details.length}件）`}</div>
+                        {!selectMode && (
+                            <div style={addedCountStyle}>{`追加した品目（${details.length}件）`}</div>
+                        )}
 
-                        {/* 検索条件（製品／部品は区分固定のため変更不可） */}
+                        {/* 検索条件（SP301 から来たときだけ製品／部品を変更できる） */}
                         <div style={{ ...spSx.sectionTitle, marginTop: '4px' }}>■検索条件</div>
                         <FormInput
                             type={'text'}
@@ -261,7 +293,11 @@ const SP302: React.FC = () => {
                             sx={spFormInputSx}
                             choices={classificationOptions}
                             defaultValue={category}
-                            disabled
+                            disabled={!selectMode}
+                            onChange={(value) => {
+                                setCategory(normalizeChoiceValue(value) || '1');
+                                setPage(1);
+                            }}
                         />
                         <div style={spSx.buttonBar}>
                             <button style={spSx.secondaryButton} type="button" onClick={handleClear}>
@@ -309,7 +345,7 @@ const SP302: React.FC = () => {
                                             <span style={spSx.fieldLabel}>品目名</span>
                                             <span style={spSx.fieldValue}>{item.itemName}</span>
                                         </div>
-                                        {/* ラベルは上、数量入力と「追加」は下に並べる */}
+                                        {/* ラベルは上、数量入力と「追加」または「選択」は下に並べる */}
                                         <div style={spSx.field}>
                                             <span style={spSx.fieldLabel}>数量</span>
                                             <div
@@ -330,7 +366,15 @@ const SP302: React.FC = () => {
                                                 disabled={added}
                                                 style={{ flex: '1 1 140px' }}
                                             />
-                                            {added ? (
+                                            {selectMode ? (
+                                                <button
+                                                    type="button"
+                                                    style={spSx.smallButton}
+                                                    onClick={() => handleSelect(item)}
+                                                >
+                                                    選択
+                                                </button>
+                                            ) : added ? (
                                                 <span
                                                     style={{
                                                         ...spSx.link,

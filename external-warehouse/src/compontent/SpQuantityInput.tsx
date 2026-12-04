@@ -15,7 +15,7 @@ const stepperButtonDisabled: React.CSSProperties = {
  * 数量入力（－ 入力 ＋）
  *
  * SP305 の明細カードの数量欄を基準に共通化したもの。
- * 明細カード（SP302 の検索結果／SP303・SP305 の追加品目）で同じ見た目にするため、
+ * 明細カード（SP302 の検索結果／SP301・SP305 の追加品目）で同じ見た目にするため、
  * 数量欄は必ずこのコンポーネントを使う。
  *
  * 入力欄は FormInput（number）をそのまま使う。FormInput は値を持たないため、

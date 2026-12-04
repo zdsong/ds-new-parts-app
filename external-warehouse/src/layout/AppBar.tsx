@@ -72,9 +72,6 @@ const AVAILABLE_ROUTES = [
   'S050',
   'S060',
   'S090',
-  'P303',
-  'P304',
-  'P305',
   'P008',
   'P401',
   'P501',
@@ -85,9 +82,8 @@ const AVAILABLE_ROUTES = [
   'P405',
   'P406',
   'P407',
-  'SP301',
   'SP302',
-  'SP303',
+  'SP301',
   'SP304',
   'SP305',
   'SP401',
@@ -317,7 +313,7 @@ const CustomAppBar: React.FC<CustomAppBarProps> = ({
         });
       };
       walk(items);
-      // SP 画面はメニュー上の PC 画面と同じ名称を使う（SP304 でも P304 の親メニュー名を出す）
+      // SP 画面はメニュー上の PC 画面と同じ名称を使う
       DEVICE_ROUTE_PAIRS.forEach(([pcRoute, spRoute]) => {
         if (titleMaps.current[pcRoute] && !titleMaps.current[spRoute]) {
           titleMaps.current[spRoute] = titleMaps.current[pcRoute];

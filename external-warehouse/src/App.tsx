@@ -65,9 +65,6 @@ import S061 from './view/S061';
 import S090 from './view/S090';
 import S091 from './view/S091';
 import S095 from './view/S095';
-import P303 from './view/P303';
-import P304 from './view/P304';
-import P305 from './view/P305';
 import P403 from './view/P403';
 import P404 from './view/P404';
 import P405 from './view/P405';
@@ -75,9 +72,8 @@ import P401 from './view/P401';
 import P501 from './view/P501';
 import P502 from './view/P502';
 import P503 from './view/P503';
-import SP301 from './view/SP301';
 import SP302 from './view/SP302';
-import SP303 from './view/SP303';
+import SP301 from './view/SP301';
 import SP304 from './view/SP304';
 import SP305 from './view/SP305';
 import SP401 from './view/SP401';
@@ -224,15 +220,9 @@ const App = () => {
                 <Route path="S095" element={<S095 />} />
               </Route>
 
-              {/* ①パレット番号管理：発番・一覧・詳細 */}
-              <Route path="/P303" element={<P303 />} />
-              <Route path="/P304" element={<P304 />} />
-              <Route path="/P305" element={<P305 />} />
-
-              {/* ①パレット番号管理（SP）：製品・部品選択〜パレット情報詳細 */}
-              <Route path="/SP301" element={<SP301 />} />
+              {/* ①パレット番号管理（SP）：品目検索〜パレット情報詳細 */}
               <Route path="/SP302" element={<SP302 />} />
-              <Route path="/SP303" element={<SP303 />} />
+              <Route path="/SP301" element={<SP301 />} />
               <Route path="/SP304" element={<SP304 />} />
               <Route path="/SP305" element={<SP305 />} />
 

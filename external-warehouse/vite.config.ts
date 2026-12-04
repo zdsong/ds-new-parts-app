@@ -55,6 +55,14 @@ export default defineConfig(async ({ mode }) => {
         server: {
             port: 8001,
             open: true,
+            // ローカル開発では /pms-test-api を API（8082）へ転送する
+            proxy: {
+                '/pms-test-api': {
+                    target: 'http://localhost:8082',
+                    changeOrigin: true,
+                    rewrite: (requestPath) => requestPath.replace(/^\/pms-test-api/, ''),
+                },
+            },
         },
         base: './',
         esbuild: {

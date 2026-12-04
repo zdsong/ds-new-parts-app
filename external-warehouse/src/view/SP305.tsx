@@ -25,14 +25,14 @@ import type {
  *
  * 設計書：①パレット番号管理 2.3／3.3 発番後（パレット情報詳細）
  *   発番済みパレットの内容を確認・修正し、パレット番号表を印刷する。
- *   パレット番号発番（SP303）／パレット番号一覧（SP304）からパレット番号を受け取り、
+ *   パレット番号発番（SP301）／パレット番号一覧（SP304）からパレット番号を受け取り、
  *   GET /api/pallet/{palletNo} で内容を取得する。
  *   更新は PUT /api/pallet（version による楽観ロック）、削除は DELETE /api/pallet/{palletNo}。
  *   番号表印刷は、クリックと同じ処理の流れで印刷ダイアログを開く。
  *   ダイアログを閉じたあと、未印刷なら更新（PUT /api/pallet）と印刷済み
  *   （PUT /api/pallet/{palletNo}/printed）を行う。
  *   ダイアログ表示中に画面を描き換えると、端末によってはダイアログが閉じ、直接印刷される。
- *   未印刷の印刷では、サーバが在庫情報詳細と在庫履歴を登録する。印刷済みの再印刷では在庫を登録しない。
+ *   印刷では在庫情報詳細と在庫履歴は登録しない。
  *   印刷済み（printed_flg=1）の場合は、印刷以外の操作（更新・削除・明細の増減など）をできないようにする。
  */
 interface Sp305State {
@@ -52,7 +52,7 @@ const textButton: React.CSSProperties = {
     font: 'inherit',
 };
 
-/** カード内の縦積みレイアウト（SP302／SP303 と同じ並びに揃える） */
+/** カード内の縦積みレイアウト（SP302／SP301 と同じ並びに揃える） */
 const formColumn: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
@@ -382,7 +382,7 @@ const SP305: React.FC = () => {
         await submitPallet(values);
     };
 
-    /** パレット番号表を印刷済みにする（在庫を登録し、以降は印刷以外の操作ができなくなる） */
+    /** パレット番号表を印刷済みにする（以降は印刷以外の操作ができなくなる） */
     const markPrinted = async (): Promise<boolean> => {
         const result = await request('put', `api/pallet/${palletNo}/printed`, {}, {}, false, false);
         if (result?.code !== 200) {
@@ -398,7 +398,7 @@ const SP305: React.FC = () => {
     /**
      * 番号表を印刷する
      *
-     * 印刷の前に、パレット情報の更新 → 在庫の登録・印刷済みへの更新を行う。
+     * 印刷の前に、パレット情報の更新と印刷済みへの更新を行う。在庫は登録しない。
      * 保存に失敗した場合は印刷しない（印刷済みにしてから更新できなくなるのを防ぐ）。
      * 印刷済みの場合はデータを変更できないため、そのまま印刷する。
      */
@@ -429,9 +429,9 @@ const SP305: React.FC = () => {
                     notify('notify.pallet.save_before_print_failed', { type: 'error' });
                     return;
                 }
-                // 在庫を登録してから印刷済みにする
+                // 印刷済みにする。在庫情報詳細と在庫履歴は登録しない
                 if (!(await markPrinted())) {
-                    notify('notify.pallet.stock_before_print_failed', { type: 'error' });
+                    notify('notify.pallet.print_flag_failed', { type: 'error' });
                     return;
                 }
             } catch (error) {
