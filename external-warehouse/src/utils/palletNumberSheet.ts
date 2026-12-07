@@ -208,7 +208,7 @@ const buildCode128Modules = (value: string): string => {
  * バーコードの SVG を生成する。
  * EAN-13 は両端にクワイエットゾーンを取るため、左右に余白を入れている。
  *
- * パレット番号表の印刷だけでなく、SP401（バーコード読み取り）の
+ * パレット番号表の印刷だけでなく、SP501（バーコード読み取り）の
  * 読み取り結果プレビューでも同じ見た目になるよう外部公開している。
  */
 export const buildBarcodeSvg = (value: string): string => {

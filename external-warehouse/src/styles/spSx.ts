@@ -168,8 +168,9 @@ export const spSx = {
         minWidth: 0,
     },
     fieldLabel: {
-        color: '#5f5f5f',
+        color: '#212121',
         fontSize: '12px',
+        fontWeight: 600,
         lineHeight: 1.4,
     },
     fieldValue: {
@@ -384,7 +385,7 @@ export const spSx = {
     },
     /**
      * 画面下部の戻るボタン
-     * 色は SP401 と同じ淡い青。幅は画面幅に追従させつつ、PC 幅でも間延びしないよう上限を設ける。
+     * 色は SP501 と同じ淡い青。幅は画面幅に追従させつつ、PC 幅でも間延びしないよう上限を設ける。
      */
     backButton: {
         width: 'clamp(120px, 45%, 170px)',
@@ -404,7 +405,7 @@ export const spSx = {
         },
     },
     /**
-     * 主ボタンと横並びの戻る（SP401）
+     * 主ボタンと横並びの戻る（SP501）
      * 大きさは主ボタンに合わせ、色だけ一段薄くする。
      */
     actionBackButton: {
@@ -420,7 +421,7 @@ export const spSx = {
         cursor: 'pointer',
     } as CSSProperties,
     /**
-     * 検索結果のカード（SP402／SP403）
+     * 検索結果のカード
      *
      * 設計書（③移動管理／④在庫管理）では、白地・細い枠線のカードに
      * 「項目名（小・グレー）＋値」を縦に積んで表示する。
@@ -607,12 +608,13 @@ export const spSx = {
 
 /**
  * SP 画面のフォーム入力（FormInput）用のスタイル
- * ラベルを「基本情報」カードの項目名と同じ見た目（12px・グレー・左端揃え）に揃える。
+ * ラベルを項目名と同じ見た目（12px・黒・太字・左端揃え）に揃える。
  */
 export const spFormInputSx = {
     label: {
         fontSize: '12px',
-        color: '#5f5f5f',
+        color: '#212121',
+        fontWeight: 600,
         marginLeft: 0,
         marginBottom: '2px',
     },

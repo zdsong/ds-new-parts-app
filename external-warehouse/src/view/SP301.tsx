@@ -455,6 +455,9 @@ const SP301: React.FC = () => {
                         itemName,
                         categoryLabel,
                         operatorName,
+                        // 初物フラグなど他項目の変更でフォームが初期値に戻る。
+                        // 数量を入れておかないと、±で変えた数が元の値に戻る。
+                        quantity,
                         firstArticle,
                         systemRemark,
                         warehouseCode,

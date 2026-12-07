@@ -67,7 +67,6 @@ import S091 from './view/S091';
 import S095 from './view/S095';
 import P403 from './view/P403';
 import P404 from './view/P404';
-import P405 from './view/P405';
 import P401 from './view/P401';
 import P501 from './view/P501';
 import P502 from './view/P502';
@@ -77,14 +76,8 @@ import SP301 from './view/SP301';
 import SP304 from './view/SP304';
 import SP305 from './view/SP305';
 import SP401 from './view/SP401';
-import SP402 from './view/SP402';
-import SP403 from './view/SP403';
-import SP404 from './view/SP404';
-import SP405 from './view/SP405';
-import SP406 from './view/SP406';
-import P402 from './view/P402';
-import P406 from './view/P406';
-import P407 from './view/P407';
+import SP501 from './view/SP501';
+import SP701 from './view/SP701';
 import P601 from './view/P601';
 import P602 from './view/P602';
 import P603 from './view/P603';
@@ -226,20 +219,12 @@ const App = () => {
               <Route path="/SP304" element={<SP304 />} />
               <Route path="/SP305" element={<SP305 />} />
 
-              {/* ③移動管理（スマホ）4.1 バーコード読み取り。入庫は ?kind=receive */}
+              {/* ロケ入庫登録：パレット番号と入庫ロケを読み取って確定する */}
               <Route path="/SP401" element={<SP401 />} />
-              {/* ③移動管理 1-3 移動登録 */}
-              <Route path="/SP402" element={<SP402 />} />
-              {/* ③移動管理 4.3 在庫検索 */}
-              <Route path="/SP403" element={<SP403 />} />
-              {/* ③移動管理 移動依頼 */}
-              <Route path="/SP404" element={<SP404 />} />
-              {/* ③移動管理 1-4 パレット番号表印刷（移動登録完了） */}
-              <Route path="/SP405" element={<SP405 />} />
-              {/* ③移動管理 2. パレットを受け取る場合（移動先）のバーコード読み取り */}
-              <Route path="/SP406" element={<SP406 />} />
-              {/* ③移動管理 移動一覧 */}
-              <Route path="/P402" element={<P402 />} />
+              {/* ロケ番出庫登録：当日出庫をロケ順に表示し、パレット番号を照合して確定する */}
+              <Route path="/SP501" element={<SP501 />} />
+              {/* 倉庫内移動：パレット番号と先ロケを読み取って確定する */}
+              <Route path="/SP701" element={<SP701 />} />
 
               {/* ②移動依頼管理：①行田工場から外部倉庫へ移動する場合（出庫） */}
               <Route path="/P401" element={<P401 />} />
@@ -249,13 +234,9 @@ const App = () => {
               <Route path="/P502" element={<P502 />} />
               {/* ④在庫管理：在庫詳細（ロケ番） */}
               <Route path="/P503" element={<P503 />} />
-              <Route path="/P406" element={<P406 />} />
-              {/* ③移動管理 3. 移動登録情報を確認する（移動情報詳細） */}
-              <Route path="/P407" element={<P407 />} />
               {/* ②移動依頼管理：2. 移動依頼を確認する（生産管理） */}
               <Route path="/P403" element={<P403 />} />
               <Route path="/P404" element={<P404 />} />
-              <Route path="/P405" element={<P405 />} />
 
               {/* ⑤ロケ番マスタ：一覧・新規登録・更新 */}
               <Route path="/P601" element={<P601 />} />

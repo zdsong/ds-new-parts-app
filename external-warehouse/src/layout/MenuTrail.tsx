@@ -102,8 +102,6 @@ const nextSteps = (pathname: string, previous: TrailStep[], entry: string): Trai
 const SCREEN_TITLES: Record<string, string> = {
   P010: '品目詳細',
   P404: '移動依頼（出庫）詳細',
-  P405: '移動依頼（入庫）詳細',
-  P407: '移動情報詳細',
   P502: '在庫詳細（品目）',
   P503: '在庫詳細（ロケ番）',
   P602: 'ロケ番新規登録',

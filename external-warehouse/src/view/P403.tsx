@@ -86,7 +86,7 @@ interface SearchCondition {
     statuses: string[];
 }
 
-// 詳細画面（P404／P405）はまだ 1・2・3 と倉庫 1・2 で表示している
+// 詳細画面（P404）はまだ 1・2・3 と倉庫 1・2 で表示している
 const LEGACY_STATUS: Record<string, string> = {
     TF: '1',
     TF_P: '2',
@@ -259,13 +259,11 @@ const P403: React.FC = () => {
     };
 
     /**
-     * 移動依頼番号クリック時の処理
-     * 移動先が行田工場なら入庫詳細、それ以外は出庫詳細へ遷移する。
-     * 詳細画面はまだ旧コードで表示するため、渡す値だけ合わせる。
+     * 移動依頼番号クリック時の処理。
+     * 出庫詳細へ遷移する。詳細画面はまだ旧コードで表示するため、渡す値だけ合わせる。
      */
     const handleOpenDetail = (row: MoveRequestRow) => {
-        const detailPath = row.destWhCd === '10' ? '/P405' : '/P404';
-        navigate(detailPath, {
+        navigate('/P404', {
             state: {
                 requestNo: row.requestNo,
                 status: LEGACY_STATUS[row.status] || row.status,
