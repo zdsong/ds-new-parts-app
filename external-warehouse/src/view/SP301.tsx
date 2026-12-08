@@ -311,7 +311,8 @@ const SP301: React.FC = () => {
             itemCode: itemCode.trim(),
             itemName,
             quantity,
-            remark: systemRemark,
+            palletStatus: 'create',
+            remark: '',
         };
 
         setSubmitting(true);
@@ -322,15 +323,18 @@ const SP301: React.FC = () => {
                 {
                     classification: itemCategory,
                     whCd: warehouseCode,
+                    // 初物フラグとシステム備考は bss_gr_pallet の列へ保存する
+                    firstOfSeasonFlg: firstArticle ? '1' : '0',
+                    sysMemo: systemRemark || null,
                     memo1,
                     memo2,
-                    // 画面にある項目だけ送る。ロケ番・保管区分・使用可否は画面に無いので送らない
+                    // ロケ番は発番画面に無いので送らない。担当者はサーバがログインユーザーを入れる
                     details: [
                         {
                             itemCode: line.itemCode,
                             itemName: line.itemName,
                             storageQty: line.quantity,
-                            remarks: line.remark || null,
+                            palletStatus: 'create',
                         },
                     ],
                 },

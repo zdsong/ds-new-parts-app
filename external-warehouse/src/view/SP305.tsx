@@ -68,6 +68,11 @@ const EMPTY_PALLET: PalletFormData = {
     storageLocation: '',
     locationNo: '',
     remark: '',
+    memo2: '',
+    sysMemo: '',
+    firstOfSeasonFlg: '0',
+    assigneeBy: '',
+    assigneeName: '',
 };
 
 const SP305: React.FC = () => {
@@ -82,7 +87,7 @@ const SP305: React.FC = () => {
 
     // 基本情報
     const [pallet, setPallet] = useState<PalletFormData>(state.pallet || EMPTY_PALLET);
-    // 積載明細（数量・保管区分・使用可否を編集できる）
+    // 積載明細（数量・パレット状態・使用可否を編集できる）
     const [details, setDetails] = useState<PalletDetailItem[]>(state.details || []);
     // 更新ボタンはフォームの submit から呼ばれるため、描画時点の明細ではなく最新の明細を送る
     const detailsRef = useRef<PalletDetailItem[]>(details);
@@ -97,8 +102,7 @@ const SP305: React.FC = () => {
     const [printing, setPrinting] = useState(false);
     // 印刷済みフラグ（printed_flg=1 の場合は印刷以外の操作をできないようにする）
     const [printed, setPrinted] = useState(false);
-    // SP 画面で編集しない項目（PC 画面で登録された値を保持したまま更新する）
-    const [storagePeriod, setStoragePeriod] = useState('');
+    // 入庫日は発番画面では入力しない。取得した値を更新時に戻す
     const [inboundDate, setInboundDate] = useState('');
 
     // 登録・更新の実行者と日時（画面下部に表示する）
@@ -109,22 +113,22 @@ const SP305: React.FC = () => {
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [locationOptions, setLocationOptions] = useState<OptionItem[]>([]);
-    const [storageTypeOptions, setStorageTypeOptions] = useState<OptionItem[]>([]);
+    const [palletStatusOptions, setPalletStatusOptions] = useState<OptionItem[]>([]);
     const [usableFlagOptions, setUsableFlagOptions] = useState<OptionItem[]>([]);
 
     /** 選択肢（倉庫・辞書）を取得する */
     useEffect(() => {
         const fetchOptions = async () => {
             try {
-                const [classification, warehouse, storageType, usableFlag] = await Promise.all([
+                const [classification, warehouse, palletStatus, usableFlag] = await Promise.all([
                     request('post', 'api/common/options', { cmdOptionName: 'bss_classification' }, {}, false, false),
                     request('get', 'api/common/wh/options', {}, {}, false, false),
-                    request('post', 'api/common/options', { cmdOptionName: 'bss_pallet_storage_type' }, {}, false, false),
+                    request('post', 'api/common/options', { cmdOptionName: 'bss_pallet_status' }, {}, false, false),
                     request('post', 'api/common/options', { cmdOptionName: 'sys_usable_flag' }, {}, false, false),
                 ]);
                 setClassificationOptions(classification?.data || []);
                 setWarehouseOptions(warehouse?.data || []);
-                setStorageTypeOptions(storageType?.data || []);
+                setPalletStatusOptions(palletStatus?.data || []);
                 setUsableFlagOptions(usableFlag?.data || []);
             } catch (error) {
                 console.error(error);
@@ -170,7 +174,6 @@ const SP305: React.FC = () => {
         setVersion(apiPallet.version ?? null);
         // 印刷済みの場合は印刷以外の操作をできなくする
         setPrinted(apiPallet.printedFlg === '1');
-        setStoragePeriod(apiPallet.storagePeriod || '');
         setInboundDate(apiPallet.inboundDate || '');
         if (!keepDetails) {
             setDetails(converted.details);
@@ -276,10 +279,10 @@ const SP305: React.FC = () => {
         });
     };
 
-    /** 保管区分・使用可否を更新する */
+    /** パレット状態・使用可否を更新する */
     const handleDetailSelect = (
         id: string,
-        field: 'storageCategory' | 'usableFlag',
+        field: 'palletStatus' | 'usableFlag',
         value: unknown
     ) => {
         if (printed) return;
@@ -347,9 +350,12 @@ const SP305: React.FC = () => {
                     classification,
                     whCd,
                     locCd,
-                    storagePeriod,
                     inboundDate,
+                    assigneeBy: pallet.assigneeBy || null,
+                    firstOfSeasonFlg: pallet.firstOfSeasonFlg || '0',
+                    sysMemo: pallet.sysMemo || null,
                     memo1: values?.remark || pallet.remark || '',
+                    memo2: pallet.memo2 || null,
                     details: currentDetails.map(toApiDetail),
                 },
                 {},
@@ -575,8 +581,45 @@ const SP305: React.FC = () => {
                         />
                         <FormInput
                             type={'text'}
+                            source="assigneeName"
+                            label="担当者"
+                            structure="top-bottom"
+                            sx={spFormInputSx}
+                            disabled
+                        />
+                        <div>
+                            <div style={spSx.fieldLabel}>初物フラグ</div>
+                            <label style={{ display: 'inline-flex', marginLeft: '12px', marginTop: '4px' }}>
+                                <input
+                                    type="checkbox"
+                                    checked={pallet.firstOfSeasonFlg === '1'}
+                                    disabled={printed}
+                                    onChange={(event) =>
+                                        setPallet((prev) => ({
+                                            ...prev,
+                                            firstOfSeasonFlg: event.target.checked ? '1' : '0',
+                                        }))
+                                    }
+                                />
+                            </label>
+                        </div>
+                        <FormInput
+                            type={'text'}
+                            source="sysMemo"
+                            label="システム備考"
+                            structure="top-bottom"
+                            sx={spFormInputSx}
+                            multiline
+                            inputHeight={80}
+                            disabled={printed}
+                            onChange={(value) =>
+                                setPallet((prev) => ({ ...prev, sysMemo: value ?? '' }))
+                            }
+                        />
+                        <FormInput
+                            type={'text'}
                             source="remark"
-                            label="備考"
+                            label="備考1"
                             structure="top-bottom"
                             sx={spFormInputSx}
                             multiline
@@ -585,6 +628,19 @@ const SP305: React.FC = () => {
                             placeholder="入力してください"
                             onChange={(value) =>
                                 setPallet((prev) => ({ ...prev, remark: value ?? '' }))
+                            }
+                        />
+                        <FormInput
+                            type={'text'}
+                            source="memo2"
+                            label="備考2"
+                            structure="top-bottom"
+                            sx={spFormInputSx}
+                            multiline
+                            inputHeight={80}
+                            disabled={printed}
+                            onChange={(value) =>
+                                setPallet((prev) => ({ ...prev, memo2: value ?? '' }))
                             }
                         />
                     </div>
@@ -649,17 +705,17 @@ const SP305: React.FC = () => {
                                             }
                                         />
                                     </div>
-                                    {/* 保管区分・使用可否：基本情報と同じ上下配置 */}
+                                    {/* パレット状態・使用可否：基本情報と同じ上下配置 */}
                                     <FormInput
                                         type={'select'}
-                                        source="storageCategory"
-                                        label="保管区分"
-                                        choices={storageTypeOptions}
+                                        source="palletStatus"
+                                        label="パレット状態"
+                                        choices={palletStatusOptions}
                                         disabled={printed}
                                         structure="top-bottom"
                                         sx={spFormInputSx}
                                         onChange={(value) =>
-                                            handleDetailSelect(detail.id, 'storageCategory', value)
+                                            handleDetailSelect(detail.id, 'palletStatus', value)
                                         }
                                     />
                                     <FormInput

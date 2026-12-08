@@ -66,6 +66,12 @@ const notifyMessages = {
         print_window_popup_failed: '印刷用ウィンドウを開けませんでした。ポップアップブロックを解除してください。',
         print_dialog_unavailable: 'この端末では印刷ダイアログを開けません。',
         no_printable_pallet: '印刷できるパレットがありません。',
+        status_not_create: 'パレット状態が作成ではないため、入庫できません。',
+        location_not_in_warehouse: '読み取ったロケ番は移動先倉庫のロケではありません。',
+        scan_pallet_first: 'パレット番号を読み取ってください。',
+        enter_pallet_no: 'パレット番号を入力してください。',
+        enter_location: '入庫ロケを入力してください。',
+        inbound_registered: '入庫を登録しました。',
     },
     transfer: {
         registration_not_found: '移動登録情報を確認できません。',

@@ -4,7 +4,7 @@ import { useNotify } from 'react-admin';
 import type { DecodeHintType, MultiFormatReader } from '@zxing/library';
 
 import useApiRequest from '../adapters/apiUtil';
-import { spSquareReadonlyStyle, spSx } from '../styles/spSx';
+import { spSquareInputStyle, spSquareReadonlyStyle, spSx } from '../styles/spSx';
 import type { ApiPallet, OptionItem } from '../utils/palletData';
 
 /** 読み取りライブラリ（ZXing）のモジュール型 */
@@ -82,6 +82,12 @@ const hintStyle: React.CSSProperties = {
     lineHeight: 1.4,
 };
 
+/** テスト用に手入力できる読取欄 */
+const scanInputStyle: React.CSSProperties = {
+    ...spSquareInputStyle,
+    width: '100%',
+};
+
 /** 読み取り結果の表示欄 */
 const valueBoxStyle: React.CSSProperties = {
     ...spSquareReadonlyStyle,
@@ -118,8 +124,9 @@ interface InboundForm {
     warehouseName: string;
     memo1: string;
     memo2: string;
-    /** 移動完了に使う移動番号。移動登録が無いパレットは空 */
-    transferNo: string;
+    /** 初物フラグ */
+    firstOfSeason: boolean;
+    /** 予定倉庫（パレットの保管場所） */
     destinationWhCd: string;
 }
 
@@ -134,7 +141,7 @@ const EMPTY_FORM: InboundForm = {
     warehouseName: '',
     memo1: '',
     memo2: '',
-    transferNo: '',
+    firstOfSeason: false,
     destinationWhCd: '',
 };
 
@@ -144,19 +151,12 @@ const formatQuantity = (value: number): string => {
     return value.toLocaleString('ja-JP');
 };
 
-/** 移動読取 API の応答（移動先と担当者を画面へ出す） */
-interface ScanMove {
-    transferNo?: string;
-    destWhCd?: string;
-    destWarehouse?: string;
-    registrar?: string;
-}
-
 /**
  * ロケ入庫登録画面（SP401）
  *
- * パレット番号を読み取ると、品目・数量・移動先倉庫などを表示する。
- * 入庫ロケを読み取ると、ロケ番を表示する。確定で移動完了を登録する。
+ * パレット番号は、パレット状態が作成のものだけ読み取れる。
+ * 入庫ロケは、そのパレットの移動先倉庫にあるロケだけ読み取れる。
+ * 確定でパレット状態を入庫にし、在庫情報詳細と在庫履歴を登録する。
  */
 const SP401: React.FC = () => {
     const notify = useNotify();
@@ -179,7 +179,15 @@ const SP401: React.FC = () => {
     const [errorMessage, setErrorMessage] = useState('');
     const [form, setForm] = useState<InboundForm>(EMPTY_FORM);
     const [locationCode, setLocationCode] = useState('');
+    const [palletNoInput, setPalletNoInput] = useState('');
     const [processing, setProcessing] = useState(false);
+
+    /** 入力欄で Enter を押したときは、読取ボタンと同じ処理にする */
+    const submitOnEnter = (event: React.KeyboardEvent<HTMLInputElement>, action: () => void) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        action();
+    };
 
     const stopCamera = () => {
         scanningRef.current = false;
@@ -219,45 +227,59 @@ const SP401: React.FC = () => {
         loadOptions();
     }, [request]);
 
-    /** パレット番号を読み、画面の各項目へ反映する */
+    /** パレット番号を読み、状態が作成のものだけ画面へ出す */
     const applyPalletScan = useCallback(async (value: string) => {
         const trimmed = value.trim();
-        if (!trimmed) return;
+        if (!trimmed) {
+            notify('notify.pallet.enter_pallet_no', { type: 'warning' });
+            return;
+        }
         stopCamera();
         setCameraOpen(false);
         try {
-            const [palletResult, moveResult] = await Promise.all([
-                request('get', `api/pallet/${encodeURIComponent(trimmed)}`, {}, {}, true, false),
-                request('get', 'api/transfer/receive/scan', {}, { palletNo: trimmed }, false, false),
-            ]);
+            const palletResult = await request(
+                'get',
+                `api/pallet/${encodeURIComponent(trimmed)}`,
+                {},
+                {},
+                true,
+                false
+            );
             const pallet = (palletResult?.data || null) as ApiPallet | null;
             if (!palletResult || palletResult.code !== 200 || !pallet) {
                 notify(palletResult?.message || palletResult?.msg || 'notify.pallet.fetch_failed', { type: 'error' });
                 return;
             }
-            const detail = pallet.details?.[0];
-            const move = (moveResult?.code === 200 ? moveResult.data : null) as ScanMove | null;
+            const details = pallet.details || [];
+            // 明細がすべて作成のときだけ入庫できる
+            const creatable = details.length > 0 && details.every((detail) => detail.palletStatus === 'create');
+            if (!creatable) {
+                notify('notify.pallet.status_not_create', { type: 'warning' });
+                return;
+            }
+            const detail = details[0];
             const categoryLabel =
                 classificationRef.current.find((option) => option.key === pallet.classification)?.value
                 || (pallet.classification === '1' ? '製品' : pallet.classification === '3' ? '部品' : pallet.classification || '');
             const warehouseName =
-                move?.destWarehouse
-                || warehouseRef.current.find((option) => option.key === (move?.destWhCd || pallet.whCd))?.value
-                || pallet.whNm
+                pallet.whNm
+                || warehouseRef.current.find((option) => option.key === pallet.whCd)?.value
                 || '';
+            const resolvedNo = pallet.palletNo || trimmed;
+            setPalletNoInput(resolvedNo);
             setForm({
-                palletNo: pallet.palletNo || trimmed,
+                palletNo: resolvedNo,
                 itemCode: detail?.itemCode || '',
                 itemName: detail?.itemName || '',
                 categoryLabel,
                 quantity: Number(detail?.storageQty ?? 0),
-                operatorName: move?.registrar || pallet.createBy || '',
-                systemRemark: detail?.remarks || '',
+                operatorName: pallet.assigneeNm || pallet.assigneeBy || '',
+                systemRemark: pallet.sysMemo || '',
                 warehouseName,
                 memo1: pallet.memo1 || '',
                 memo2: pallet.memo2 || '',
-                transferNo: move?.transferNo || '',
-                destinationWhCd: move?.destWhCd || pallet.whCd || '',
+                firstOfSeason: pallet.firstOfSeasonFlg === '1',
+                destinationWhCd: pallet.whCd || '',
             });
             setLocationCode('');
         } catch (error) {
@@ -265,14 +287,37 @@ const SP401: React.FC = () => {
         }
     }, [notify, request]);
 
-    /** 入庫ロケのバーコードを、表示欄へ出す */
-    const applyLocationScan = useCallback((value: string) => {
+    /** 入庫ロケが予定倉庫のロケか確認してから表示する */
+    const applyLocationScan = useCallback(async (value: string) => {
         const trimmed = value.trim();
-        if (!trimmed) return;
+        if (!trimmed) {
+            notify('notify.pallet.enter_location', { type: 'warning' });
+            return;
+        }
         stopCamera();
         setCameraOpen(false);
-        setLocationCode(trimmed);
-    }, []);
+        if (!form.palletNo || !form.destinationWhCd) {
+            notify('notify.pallet.scan_pallet_first', { type: 'warning' });
+            return;
+        }
+        try {
+            const result = await request(
+                'get',
+                'api/pallet/inbound/location',
+                {},
+                { whCd: form.destinationWhCd, locCd: trimmed },
+                true,
+                false
+            );
+            if (!result || result.code !== 200) {
+                notify(result?.message || result?.msg || 'notify.pallet.location_not_in_warehouse', { type: 'warning' });
+                return;
+            }
+            setLocationCode(result.data?.locCd || trimmed);
+        } catch (error) {
+            console.error(error);
+        }
+    }, [form.destinationWhCd, form.palletNo, notify, request]);
 
     onCodeRef.current = (value: string) => {
         if (lastCameraCodeRef.current === value) return;
@@ -473,11 +518,11 @@ const SP401: React.FC = () => {
         setCameraOpen(true);
     };
 
-    /** 読み取ったロケ番で移動完了を登録する */
+    /** パレット状態を入庫にし、在庫情報詳細と在庫履歴を登録する */
     const handleConfirm = async () => {
         if (processing) return;
-        if (!form.palletNo || !form.transferNo) {
-            notify('notify.transfer.registration_not_found', { type: 'error' });
+        if (!form.palletNo) {
+            notify('notify.pallet.scan_pallet_first', { type: 'warning' });
             return;
         }
         if (!locationCode) {
@@ -488,24 +533,23 @@ const SP401: React.FC = () => {
         try {
             const result = await request(
                 'post',
-                'api/transfer/complete',
+                'api/pallet/inbound',
                 {
-                    transferNo: form.transferNo,
-                    destinationWhCd: form.destinationWhCd,
-                    destinationLocCd: locationCode,
-                    completionMemo: form.memo1,
+                    palletNo: form.palletNo,
+                    locCd: locationCode,
                 },
                 {},
                 true,
                 false
             );
             if (!result || result.code !== 200) {
-                notify(result?.message || result?.msg || 'notify.transfer.move_complete_failed', { type: 'error' });
+                notify(result?.message || result?.msg || 'notify.pallet.status_not_create', { type: 'error' });
                 return;
             }
             setForm(EMPTY_FORM);
+            setPalletNoInput('');
             setLocationCode('');
-            notify('notify.transfer.move_completed', { type: 'success' });
+            notify('notify.pallet.inbound_registered', { type: 'success' });
         } finally {
             setProcessing(false);
         }
@@ -521,7 +565,7 @@ const SP401: React.FC = () => {
 
             <div style={formColumn}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <button type="button" style={actionButtonStyle} onClick={() => handleStartScan('pallet')}>
+                    <button type="button" style={actionButtonStyle} onClick={() => { void applyPalletScan(palletNoInput); }}>
                         パレット番号読取
                     </button>
                     <span style={hintStyle}>※パレ番バーコード読むと下記情報が表示</span>
@@ -529,7 +573,13 @@ const SP401: React.FC = () => {
 
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>パレット番号</span>
-                    <div style={valueBoxStyle}>{form.palletNo}</div>
+                    <input
+                        style={scanInputStyle}
+                        value={palletNoInput}
+                        placeholder="パレット番号を入力"
+                        onChange={(event) => setPalletNoInput(event.target.value)}
+                        onKeyDown={(event) => submitOnEnter(event, () => { void applyPalletScan(palletNoInput); })}
+                    />
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>品目CD</span>
@@ -559,7 +609,7 @@ const SP401: React.FC = () => {
                 <div>
                     <div style={spSx.fieldLabel}>初物フラグ</div>
                     <label style={{ display: 'inline-flex', marginLeft: '12px', marginTop: '4px' }}>
-                        <input type="checkbox" checked={false} disabled />
+                            <input type="checkbox" checked={form.firstOfSeason} disabled />
                     </label>
                 </div>
                 <div style={spSx.field}>
@@ -580,14 +630,20 @@ const SP401: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap' }}>
-                    <button type="button" style={actionButtonStyle} onClick={() => handleStartScan('location')}>
+                    <button type="button" style={actionButtonStyle} onClick={() => { void applyLocationScan(locationCode); }}>
                         入庫ロケ読取
                     </button>
                     <span style={hintStyle}>
                         入庫ロケ読取 ※ロケバーコードを読み取ると出てくる（ロケにバーコードが貼ってある前提）
                     </span>
                 </div>
-                <div style={valueBoxStyle}>{locationCode}</div>
+                <input
+                    style={scanInputStyle}
+                    value={locationCode}
+                    placeholder="入庫ロケを入力"
+                    onChange={(event) => setLocationCode(event.target.value)}
+                    onKeyDown={(event) => submitOnEnter(event, () => { void applyLocationScan(locationCode); })}
+                />
 
                 <div>
                     <button

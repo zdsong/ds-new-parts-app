@@ -13,15 +13,15 @@ import type { PalletNumberSheetLabel } from './palletNumberSheet';
 /** 積載明細（パレットに積載する部品／製品） */
 export interface PalletDetailItem {
     id: string;
+    /** 支番 */
+    palletSubNo: string;
     itemCode: string;
     itemName: string;
-    productGroup: string;
-    arrangementNo: string;
     storageCapacity: string;
     quantity: number;
     remark: string;
-    /** 保管区分（ACTIVE / INACTIVE / DISPOSAL_CANDIDATE / SP） */
-    storageCategory: string;
+    /** パレット状態（create:作成 / pa:入庫 / cancel:キャンセル） */
+    palletStatus: string;
     /** 使用可否（0:使用可 / 1:使用不可） */
     usableFlag: string;
     createdAt: string;
@@ -49,8 +49,18 @@ export interface PalletFormData {
     storageLocation: string;
     /** 保管エリア（ロケ番） */
     locationNo: string;
-    /** 備考 */
+    /** 備考1 */
     remark: string;
+    /** 備考2 */
+    memo2: string;
+    /** システム備考 */
+    sysMemo: string;
+    /** 初物フラグ（0:通常 / 1:初物） */
+    firstOfSeasonFlg: string;
+    /** 担当者コード */
+    assigneeBy: string;
+    /** 担当者名 */
+    assigneeName: string;
 }
 
 /** 一覧の 1 行分（＝パレット 1 枚と、その積載明細） */
@@ -63,8 +73,11 @@ export interface PalletRow {
     storageLocationName: string;
     locationNo: string;
     inboundDate: string;
-    storagePeriod: string;
     remark: string;
+    /** 初物フラグ（0:通常 / 1:初物） */
+    firstOfSeasonFlg: string;
+    /** 担当者名 */
+    assigneeName: string;
     version: number | null;
     details: PalletDetailItem[];
 }
@@ -78,13 +91,12 @@ export interface OptionItem {
 /** API の積載明細 */
 export interface ApiPalletDetail {
     id?: string;
+    palletSubNo?: string;
     itemCode: string;
     itemName?: string;
-    productGroup?: string;
-    arrangementNo?: string;
     storageQty?: number;
     storageCapacity?: number | null;
-    storageType?: string;
+    palletStatus?: string;
     usableFlag?: string;
     remarks?: string;
     createTime?: string;
@@ -98,13 +110,17 @@ export interface ApiPallet {
     id?: string;
     palletNo: string;
     barcode?: string;
-    storagePeriod?: string;
     classification: string;
     inboundDate?: string;
     whCd: string;
     whNm?: string;
     zoneCd?: string;
     locCd: string;
+    assigneeBy?: string;
+    assigneeNm?: string;
+    /** 初物フラグ（0:通常 / 1:初物） */
+    firstOfSeasonFlg?: string;
+    sysMemo?: string;
     memo1?: string;
     memo2?: string;
     /** 印刷フラグ（0:未印刷 / 1:印刷済み） */
@@ -150,14 +166,13 @@ export const createDetailFromItem = (item: ItemMaster): PalletDetailItem => {
     const loginUser = getLoginUserLabel();
     return {
         id: `${item.itemCode}-${Date.now()}`,
+        palletSubNo: '',
         itemCode: item.itemCode,
         itemName: item.itemName,
-        productGroup: '',
-        arrangementNo: '',
         storageCapacity: '',
         quantity: DEFAULT_QUANTITY,
         remark: '',
-        storageCategory: 'ACTIVE',
+        palletStatus: 'create',
         usableFlag: '0',
         createdAt: now,
         createdBy: loginUser,
@@ -177,13 +192,12 @@ export const hasNonPositiveQuantity = (details: { quantity: number }[]): boolean
 
 /** 画面の積載明細を API の形式に変換する */
 export const toApiDetail = (detail: PalletDetailItem) => ({
+    palletSubNo: detail.palletSubNo || null,
     itemCode: detail.itemCode,
     itemName: detail.itemName,
-    productGroup: detail.productGroup || null,
-    arrangementNo: detail.arrangementNo || null,
     storageQty: detail.quantity,
     storageCapacity: detail.storageCapacity === '' ? null : Number(detail.storageCapacity),
-    storageType: detail.storageCategory || null,
+    palletStatus: detail.palletStatus || 'create',
     usableFlag: detail.usableFlag || '0',
     remarks: detail.remark || null,
 });
@@ -191,17 +205,16 @@ export const toApiDetail = (detail: PalletDetailItem) => ({
 /** API の積載明細を画面の形式に変換する */
 export const fromApiDetail = (detail: ApiPalletDetail, index: number): PalletDetailItem => ({
     id: detail.id || `${detail.itemCode}-${index}`,
+    palletSubNo: detail.palletSubNo || '',
     itemCode: detail.itemCode,
     itemName: detail.itemName || '',
-    productGroup: detail.productGroup || '',
-    arrangementNo: detail.arrangementNo || '',
     storageCapacity:
         detail.storageCapacity === null || detail.storageCapacity === undefined
             ? ''
             : String(detail.storageCapacity),
     quantity: detail.storageQty ?? 0,
     remark: detail.remarks || '',
-    storageCategory: detail.storageType || 'ACTIVE',
+    palletStatus: detail.palletStatus || 'create',
     usableFlag: detail.usableFlag || '0',
     createdAt: detail.createTime || '',
     createdBy: detail.createBy || '',
@@ -221,6 +234,11 @@ export const fromApiPallet = (pallet: ApiPallet): {
         storageLocation: pallet.whCd || '',
         locationNo: pallet.locCd || '',
         remark: pallet.memo1 || '',
+        memo2: pallet.memo2 || '',
+        sysMemo: pallet.sysMemo || '',
+        firstOfSeasonFlg: pallet.firstOfSeasonFlg || '0',
+        assigneeBy: pallet.assigneeBy || '',
+        assigneeName: pallet.assigneeNm || '',
     };
     const details = (pallet.details || []).map(fromApiDetail);
     const row: PalletRow = {
@@ -231,8 +249,9 @@ export const fromApiPallet = (pallet: ApiPallet): {
         storageLocationName: pallet.whNm || '',
         locationNo: pallet.locCd || '',
         inboundDate: pallet.inboundDate || '',
-        storagePeriod: pallet.storagePeriod || '',
         remark: pallet.memo1 || '',
+        firstOfSeasonFlg: pallet.firstOfSeasonFlg || '0',
+        assigneeName: pallet.assigneeNm || '',
         version: pallet.version ?? null,
         details,
     };

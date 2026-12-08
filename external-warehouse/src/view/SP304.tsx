@@ -17,12 +17,11 @@ import type { ApiPallet, OptionItem, PalletRow } from '../utils/palletData';
  *   一覧は GET /api/pallet/list から取得する（ページングはサーバ側で行う）。
  *   番号表の印刷はパレット情報詳細（SP305）で行うため、この画面には印刷ボタンを置かない。
  *
- * 検索条件は PC 版（P304）と揃える（備考は除く）。
- *   パレット番号／保管期間／区分／入庫日／保管場所／ロケ番
+ * 検索条件：パレット番号／区分／入庫日／保管場所／ロケ番
+ * （保管期間は bss_gr_pallet に無いため出さない）
  */
 interface SearchCondition {
     palletNo: string;
-    storagePeriod: string;
     category: string;
     inboundDate: string;
     storageLocation: string;
@@ -31,7 +30,6 @@ interface SearchCondition {
 
 const INITIAL_CONDITION: SearchCondition = {
     palletNo: '',
-    storagePeriod: '',
     category: '',
     inboundDate: '',
     storageLocation: '',
@@ -132,7 +130,6 @@ const SP304: React.FC = () => {
                     'api/pallet/list',
                     {
                         palletNo: condition.palletNo,
-                        storagePeriod: condition.storagePeriod,
                         classification: condition.category,
                         inboundDate: condition.inboundDate,
                         whCd: condition.storageLocation,
@@ -156,7 +153,6 @@ const SP304: React.FC = () => {
     const handleSearch = (values: any) => {
         setCondition({
             palletNo: values?.palletNo || '',
-            storagePeriod: values?.storagePeriod || '',
             category: normalizeChoiceValue(values?.category),
             inboundDate: toDateText(values?.inboundDate),
             storageLocation: normalizeChoiceValue(values?.storageLocation),
@@ -204,13 +200,6 @@ const SP304: React.FC = () => {
                             type={'text'}
                             source="palletNo"
                             label="パレット番号"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                        />
-                        <FormInput
-                            type={'text'}
-                            source="storagePeriod"
-                            label="保管期間"
                             structure="top-bottom"
                             sx={spFormInputSx}
                         />
