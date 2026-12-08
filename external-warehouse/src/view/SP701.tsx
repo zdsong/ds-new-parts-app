@@ -4,8 +4,8 @@ import { useNotify } from 'react-admin';
 import type { DecodeHintType, MultiFormatReader } from '@zxing/library';
 
 import useApiRequest from '../adapters/apiUtil';
-import { spSquareReadonlyStyle, spSx } from '../styles/spSx';
-import type { ApiPallet, OptionItem } from '../utils/palletData';
+import { spSquareInputStyle, spSquareReadonlyStyle, spSx } from '../styles/spSx';
+import type { OptionItem } from '../utils/palletData';
 
 /** 読み取りライブラリ（ZXing）のモジュール型 */
 type ZxingModule = typeof import('@zxing/library');
@@ -92,6 +92,12 @@ const valueBoxStyle: React.CSSProperties = {
     whiteSpace: 'pre-wrap',
 };
 
+/** テスト用に手入力できる欄 */
+const scanInputStyle: React.CSSProperties = {
+    ...spSquareInputStyle,
+    width: '100%',
+};
+
 /** 読取・確定ボタン（画面左に置く） */
 const actionButtonStyle: React.CSSProperties = {
     flex: 'none',
@@ -142,8 +148,9 @@ const formatQuantity = (value: number): string => {
 /**
  * 倉庫内移動画面（SP701）
  *
- * パレット番号を読み取ると、元ロケーション・品目・数量などを表示する。
- * 先ロケを読み取ると、移動先ロケーションを表示する。
+ * パレットは在庫情報詳細にあるものだけ表示する。
+ * 読み取ったロケ番は、ロケーションマスタに存在し、パレットの倉庫に属し、在庫ロケと違うときだけ表示する。
+ * 読取ボタンはカメラ、テキストの Enter はテスト用。
  * 倉庫内移動の登録APIはまだ無いため、確定は画面上の入力確認だけを行う。
  */
 const SP701: React.FC = () => {
@@ -166,7 +173,16 @@ const SP701: React.FC = () => {
     const [cameraOpen, setCameraOpen] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
     const [form, setForm] = useState<InternalMoveForm>(EMPTY_FORM);
+    const [palletNoInput, setPalletNoInput] = useState('');
+    const [locationInput, setLocationInput] = useState('');
     const [locationCode, setLocationCode] = useState('');
+
+    /** 入力欄で Enter を押したときは、読取と同じ照合にする */
+    const submitOnEnter = (event: React.KeyboardEvent<HTMLInputElement>, action: () => void) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        action();
+    };
 
     const stopCamera = () => {
         scanningRef.current = false;
@@ -206,53 +222,111 @@ const SP701: React.FC = () => {
         loadOptions();
     }, [request]);
 
-    /** パレット番号を読み、画面の各項目へ反映する */
+    /** 在庫情報詳細のパレットを画面へ出す */
     const applyPalletScan = useCallback(async (value: string) => {
         const trimmed = value.trim();
-        if (!trimmed) return;
         stopCamera();
         setCameraOpen(false);
+        if (!trimmed) {
+            notify('notify.pallet.enter_pallet_no', { type: 'warning' });
+            return;
+        }
+        setPalletNoInput(trimmed);
         try {
-            const palletResult = await request('get', `api/pallet/${encodeURIComponent(trimmed)}`, {}, {}, true, false);
-            const pallet = (palletResult?.data || null) as ApiPallet | null;
-            if (!palletResult || palletResult.code !== 200 || !pallet) {
-                notify(palletResult?.message || palletResult?.msg || 'notify.pallet.fetch_failed', { type: 'error' });
+            const result = await request('get', 'api/inventory/pallet/scan', { palletNo: trimmed }, {}, true, false);
+            const stock = (result?.data || null) as {
+                palletNo?: string;
+                locCd?: string;
+                itemCode?: string;
+                itemName?: string;
+                classification?: string;
+                qty?: number;
+                createBy?: string;
+                whCd?: string;
+                remarks?: string;
+            } | null;
+            if (!result || result.code !== 200 || !stock) {
+                setForm(EMPTY_FORM);
+                setLocationCode('');
+                // サーバーメッセージは共通リクエストが既に表示する
+                if (!result?.message && !result?.msg) {
+                    notify('notify.pallet.stock_not_found', { type: 'error' });
+                }
                 return;
             }
-            const detail = pallet.details?.[0];
             const categoryLabel =
-                classificationRef.current.find((option) => option.key === pallet.classification)?.value
-                || (pallet.classification === '1' ? '製品' : pallet.classification === '3' ? '部品' : pallet.classification || '');
+                classificationRef.current.find((option) => option.key === stock.classification)?.value
+                || (stock.classification === '1' ? '製品' : stock.classification === '3' ? '部品' : stock.classification || '');
             const warehouseName =
-                warehouseRef.current.find((option) => option.key === pallet.whCd)?.value
-                || pallet.whNm
+                warehouseRef.current.find((option) => option.key === stock.whCd)?.value
+                || stock.whCd
                 || '';
             setForm({
-                sourceLocation: pallet.locCd || '',
-                palletNo: pallet.palletNo || trimmed,
-                itemCode: detail?.itemCode || '',
-                itemName: detail?.itemName || '',
+                sourceLocation: stock.locCd || '',
+                palletNo: stock.palletNo || trimmed,
+                itemCode: stock.itemCode || '',
+                itemName: stock.itemName || '',
                 categoryLabel,
-                quantity: Number(detail?.storageQty ?? 0),
-                operatorName: pallet.createBy || '',
+                quantity: Number(stock.qty ?? 0),
+                operatorName: stock.createBy || '',
                 warehouseName,
-                memo1: pallet.memo1 || '',
-                memo2: pallet.memo2 || '',
+                memo1: stock.remarks || '',
+                memo2: '',
             });
             setLocationCode('');
+            setLocationInput('');
         } catch (error) {
             console.error(error);
+            setForm(EMPTY_FORM);
+            setLocationCode('');
         }
     }, [notify, request]);
 
-    /** 先ロケのバーコードを、表示欄へ出す */
-    const applyLocationScan = useCallback((value: string) => {
+    /** 読み取ったロケ番がマスタに存在し、現在の倉庫の別ロケか確認する */
+    const applyLocationScan = useCallback(async (value: string) => {
         const trimmed = value.trim();
-        if (!trimmed) return;
         stopCamera();
         setCameraOpen(false);
-        setLocationCode(trimmed);
-    }, []);
+        if (!trimmed) {
+            notify('notify.pallet.enter_location', { type: 'warning' });
+            return;
+        }
+        if (!form.palletNo) {
+            notify('notify.pallet.scan_pallet_first', { type: 'warning' });
+            return;
+        }
+        setLocationInput(trimmed);
+        try {
+            const result = await request(
+                'get',
+                'api/inventory/pallet/location/scan',
+                { palletNo: form.palletNo, locCd: trimmed },
+                {},
+                true,
+                false
+            );
+            if (!result || result.code !== 200 || !result.data) {
+                setLocationCode('');
+                if (!result?.message && !result?.msg) {
+                    // サーバーメッセージが無いときだけ、画面側で同じ内容を出す
+                    if (trimmed === form.sourceLocation) {
+                        notify('notify.pallet.location_same_as_pallet', { type: 'warning' });
+                    } else {
+                        notify('notify.pallet.location_not_pallet', {
+                            type: 'warning',
+                            messageArgs: { warehouse: form.warehouseName },
+                        });
+                    }
+                }
+                return;
+            }
+            const stock = result.data as { locCd?: string };
+            setLocationCode(stock.locCd || trimmed);
+        } catch (error) {
+            console.error(error);
+            setLocationCode('');
+        }
+    }, [form.palletNo, form.sourceLocation, form.warehouseName, notify, request]);
 
     onCodeRef.current = (value: string) => {
         if (lastCameraCodeRef.current === value) return;
@@ -486,6 +560,13 @@ const SP701: React.FC = () => {
                     </button>
                     <span style={hintStyle}>※パレ番を読むと下記が表示</span>
                 </div>
+                <input
+                    style={scanInputStyle}
+                    value={palletNoInput}
+                    placeholder="パレット番号を入力"
+                    onChange={(event) => setPalletNoInput(event.target.value)}
+                    onKeyDown={(event) => submitOnEnter(event, () => { void applyPalletScan(palletNoInput); })}
+                />
 
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>元ロケーション</span>
@@ -538,6 +619,13 @@ const SP701: React.FC = () => {
                         先ロケ読取
                     </button>
                 </div>
+                <input
+                    style={scanInputStyle}
+                    value={locationInput}
+                    placeholder="先ロケを入力"
+                    onChange={(event) => setLocationInput(event.target.value)}
+                    onKeyDown={(event) => submitOnEnter(event, () => { void applyLocationScan(locationInput); })}
+                />
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>先ロケーション</span>
                     <span style={hintStyle}>※先ロケに設置してあるバーコードを読み取り</span>

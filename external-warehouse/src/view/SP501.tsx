@@ -216,8 +216,8 @@ const SP501: React.FC = () => {
     };
 
     /**
-     * パレット番号で出庫明細を表示する。
-     * サーバーが先に在庫、次に移動依頼を確認し、メッセージは SP401 と同じ通知で出す。
+     * 読み取った、またはテスト入力したパレット番号で出庫明細を表示する。
+     * 先に在庫、次に移動依頼を確認する。
      */
     const applyPalletScan = async (value: string) => {
         const trimmed = value.trim();
@@ -231,7 +231,7 @@ const SP501: React.FC = () => {
         try {
             const result = await request(
                 'get',
-                'api/transfer/outbound/pallet',
+                'api/transfer/outbound/pallet/scan',
                 { palletNo: trimmed },
                 {},
                 true,
@@ -545,7 +545,7 @@ const SP501: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <button type="button" style={actionButtonStyle} onClick={() => { void applyPalletScan(palletNoInput); }}>
+                    <button type="button" style={actionButtonStyle} onClick={handleStartScan}>
                         パレット番号読取
                     </button>
                     <span style={hintStyle}>※出庫のためのスキャン</span>

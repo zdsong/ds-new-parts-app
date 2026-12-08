@@ -155,7 +155,7 @@ const formatQuantity = (value: number): string => {
  * ロケ入庫登録画面（SP401）
  *
  * パレット番号は、パレット状態が作成のものだけ読み取れる。
- * 入庫ロケは、そのパレットの移動先倉庫にあるロケだけ読み取れる。
+ * 入庫ロケは、ロケーションマスタに存在し、移動先倉庫のロケだけ読み取れる。
  * 確定でパレット状態を入庫にし、在庫情報詳細と在庫履歴を登録する。
  */
 const SP401: React.FC = () => {
@@ -174,6 +174,7 @@ const SP401: React.FC = () => {
     const onCodeRef = useRef<(value: string) => void>(() => undefined);
     const classificationRef = useRef<OptionItem[]>([]);
     const warehouseRef = useRef<OptionItem[]>([]);
+    const palletStatusRef = useRef<OptionItem[]>([]);
 
     const [cameraOpen, setCameraOpen] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
@@ -214,12 +215,14 @@ const SP401: React.FC = () => {
     useEffect(() => {
         const loadOptions = async () => {
             try {
-                const [classification, warehouses] = await Promise.all([
+                const [classification, warehouses, palletStatus] = await Promise.all([
                     request('post', 'api/common/options', { cmdOptionName: 'bss_classification' }, {}, false, false),
                     request('get', 'api/common/wh/options', {}, {}, false, false),
+                    request('post', 'api/common/options', { cmdOptionName: 'bss_pallet_status' }, {}, false, false),
                 ]);
                 classificationRef.current = classification?.data || [];
                 warehouseRef.current = warehouses?.data || [];
+                palletStatusRef.current = palletStatus?.data || [];
             } catch (error) {
                 console.error(error);
             }
@@ -227,7 +230,10 @@ const SP401: React.FC = () => {
         loadOptions();
     }, [request]);
 
-    /** パレット番号を読み、状態が作成のものだけ画面へ出す */
+    /**
+     * 読み取った、またはテスト入力したパレット番号を画面へ出す。
+     * 状態が作成のものだけ入庫できる。
+     */
     const applyPalletScan = useCallback(async (value: string) => {
         const trimmed = value.trim();
         if (!trimmed) {
@@ -254,7 +260,14 @@ const SP401: React.FC = () => {
             // 明細がすべて作成のときだけ入庫できる
             const creatable = details.length > 0 && details.every((detail) => detail.palletStatus === 'create');
             if (!creatable) {
-                notify('notify.pallet.status_not_create', { type: 'warning' });
+                const statusCode = details.find((detail) => detail.palletStatus !== 'create')?.palletStatus || '';
+                const statusLabel =
+                    palletStatusRef.current.find((option) => option.key === statusCode)?.value
+                    || statusCode;
+                notify('notify.pallet.status_not_create', {
+                    type: 'warning',
+                    messageArgs: { status: statusLabel },
+                });
                 return;
             }
             const detail = details[0];
@@ -287,7 +300,7 @@ const SP401: React.FC = () => {
         }
     }, [notify, request]);
 
-    /** 入庫ロケが予定倉庫のロケか確認してから表示する */
+    /** 入庫ロケがマスタに存在し、予定倉庫のロケか確認してから表示する */
     const applyLocationScan = useCallback(async (value: string) => {
         const trimmed = value.trim();
         if (!trimmed) {
@@ -303,7 +316,7 @@ const SP401: React.FC = () => {
         try {
             const result = await request(
                 'get',
-                'api/pallet/inbound/location',
+                'api/pallet/inbound/location/scan',
                 {},
                 { whCd: form.destinationWhCd, locCd: trimmed },
                 true,
@@ -546,7 +559,9 @@ const SP401: React.FC = () => {
                 false
             );
             if (!result || result.code !== 200) {
-                notify(result?.message || result?.msg || 'notify.pallet.status_not_create', { type: 'error' });
+                if (!result?.message && !result?.msg) {
+                    notify('notify.pallet.status_not_create', { type: 'error', messageArgs: { status: '' } });
+                }
                 return;
             }
             setForm(EMPTY_FORM);
@@ -568,7 +583,7 @@ const SP401: React.FC = () => {
 
             <div style={formColumn}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <button type="button" style={actionButtonStyle} onClick={() => { void applyPalletScan(palletNoInput); }}>
+                    <button type="button" style={actionButtonStyle} onClick={() => handleStartScan('pallet')}>
                         パレット番号読取
                     </button>
                     <span style={hintStyle}>※パレ番バーコード読むと下記情報が表示</span>
@@ -633,7 +648,7 @@ const SP401: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap' }}>
-                    <button type="button" style={actionButtonStyle} onClick={() => { void applyLocationScan(locationCode); }}>
+                    <button type="button" style={actionButtonStyle} onClick={() => handleStartScan('location')}>
                         入庫ロケ読取
                     </button>
                     <span style={hintStyle}>
