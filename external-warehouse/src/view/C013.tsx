@@ -76,10 +76,10 @@ const C013: React.FC<SearchFormProps> = () => {
   };
 
   /**
-   * ユーザIDクリック時の処理
+   * ユーザIDクリック時は修正画面（C015）へ遷移する
    */
   const handleIdClick = (userId: string) => {
-    navigate(`/C013/C014/${userId}`);
+    navigate(`/C013/C015/${userId}`);
   };
 
   /**

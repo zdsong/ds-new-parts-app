@@ -77,7 +77,7 @@ const C015: React.FC<SearchFormProps> = () => {
     }
   };
 
-  // パスワードリセット関数
+  // 入力したパスワードでリセットする
   const handleResetPassword = async (data: Record<string, any>) => {
     const resetFormData = data as ResetPasswordFormData;
     const { resetPwd } = resetFormData;
@@ -90,6 +90,15 @@ const C015: React.FC<SearchFormProps> = () => {
       
     } catch (error) {
     }
+  };
+
+  /** システム設定のデフォルトパスワードへリセットする */
+  const handleResetDefaultPassword = async () => {
+    const userId = cd || cardData.userId;
+    if (!userId) {
+      return;
+    }
+    await request('post', 'api/system/user/resetDefaultPwd', { userId });
   };
 
   // 利用状態の選択肢定義
@@ -162,14 +171,16 @@ const C015: React.FC<SearchFormProps> = () => {
               validate={[required()]}
               required={!editFlg}
               placeholder='入力する必要があります'
-              sx={{ width: '200px' }}
+              sx={{ width: '400px' }}
               slotProps={{
                 htmlInput: {
                     maxLength: 20
                 }
             }}
             />
-            <div 
+            {/* 修正時は下のパスワードセットを使う。隠した入力欄を残すと右列が空く */}
+            {!editFlg && (
+            <div
               style={{
                 position: 'relative',
                 width: '400px',
@@ -182,28 +193,24 @@ const C015: React.FC<SearchFormProps> = () => {
               helperTextD={true}
               source="password"
               label="パスワード"
-              readOnly={editFlg}
-              validate={editFlg ? [] : [required()]}
-              required={!editFlg}
+              validate={[required()]}
+              required={true}
               placeholder='入力する必要があります'
               slotProps={{
                 htmlInput: {
                     autoComplete: 'off',
                     maxLength: 256,
-                    onFocus: () => !editFlg && setShowPwdTip(true),
+                    onFocus: () => setShowPwdTip(true),
                     onBlur: () => setShowPwdTip(false),
-                    onMouseEnter: () => !editFlg && setShowPwdTip(true),
+                    onMouseEnter: () => setShowPwdTip(true),
                     onMouseLeave: () => setShowPwdTip(false),
                 }
               }}
-              sx={{ 
-                width: '400px',
-                visibility: editFlg ? 'hidden' : 'visible',
-              }}
+              sx={{ width: '400px' }}
             />
             <div
               style={{
-                display: showPwdTip && !editFlg ? 'block' : 'none',
+                display: showPwdTip ? 'block' : 'none',
                 position: 'absolute',
                 top: '100%',
                 left: 0,
@@ -226,6 +233,21 @@ const C015: React.FC<SearchFormProps> = () => {
               <div>{`特殊文字を含める必要があります (#?!@$%^&*-)。`}</div>
             </div>
             </div>
+            )}
+            {editFlg && (
+            <FormInput
+              structure='top-bottom'
+              type={'text'}
+              source="email"
+              label="メールアドレス"
+              sx={{ width: '400px' }}
+              slotProps={{
+                htmlInput: {
+                    maxLength: 255
+                }
+            }}
+            />
+            )}
             <FormInput
               structure='top-bottom'
               type={'text'}
@@ -241,6 +263,7 @@ const C015: React.FC<SearchFormProps> = () => {
                 }
             }}
             />
+            {!editFlg && (
             <FormInput
               structure='top-bottom'
               type={'text'}
@@ -253,7 +276,8 @@ const C015: React.FC<SearchFormProps> = () => {
                 }
             }}
             />
-            <div></div>
+            )}
+            {editFlg && (
             <FormInput
               structure='top-bottom'
               type={'filter-select'}
@@ -263,20 +287,34 @@ const C015: React.FC<SearchFormProps> = () => {
               validate={[required()]}
               required={true}
               placeholder='選択する必要があります'
-              sx={{ width: '300px' }}
+              sx={{ width: '400px' }}
             />
+            )}
             <FormInput
               structure='top-bottom'
               type={'text'}
               source="phonenumber"
               label="電話番号"
-              sx={{ width: '300px' }}
+              sx={{ width: '400px' }}
               slotProps={{
                 htmlInput: {
                     maxLength: 20
                 }
             }}
             />
+            {!editFlg && (
+            <FormInput
+              structure='top-bottom'
+              type={'filter-select'}
+              choices={roleOptions}
+              source="roleId"
+              label="権限"
+              validate={[required()]}
+              required={true}
+              placeholder='選択する必要があります'
+              sx={{ width: '400px' }}
+            />
+            )}
             <FormInput
               structure='top-bottom'
               type={'radio'}
@@ -285,7 +323,7 @@ const C015: React.FC<SearchFormProps> = () => {
               label="利用状態"
               validate={[required()]}
               required={true}
-              sx={{ width: '300px' }}
+              sx={{ width: '400px' }}
             />
           </div>
           <div style={buttonSx.buttonBar}>
@@ -331,6 +369,13 @@ const C015: React.FC<SearchFormProps> = () => {
               }}
               />
               <div style={buttonSx.buttonBar}>
+                <button
+                  style={{ ...buttonSx.button, width: 'auto', minWidth: '150px', whiteSpace: 'nowrap' }}
+                  type="button"
+                  onClick={handleResetDefaultPassword}
+                >
+                  デフォルトパスワードリセット
+                </button>
                 <button
                   style={buttonSx.button}
                   type="submit"

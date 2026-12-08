@@ -47,7 +47,6 @@ import P010 from './view/P010';
 import AppVersionPage from './view/AppVersionPage';
 import { HOME_ROUTE } from './utils/appRoutes';
 import C013 from './view/C013';
-import C014 from './view/C014';
 import C015 from './view/C015';
 import S010 from './view/S010';
 import S011 from './view/S011';
@@ -174,7 +173,6 @@ const App = () => {
 
               <Route path="/C013">
                 <Route index element={<C013 />} />
-                <Route path="C014/:cd" element={<C014 />} />
                 <Route path="C015/:cd?" element={<C015 />} />
               </Route>
 
