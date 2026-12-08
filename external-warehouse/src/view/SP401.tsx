@@ -310,7 +310,10 @@ const SP401: React.FC = () => {
                 false
             );
             if (!result || result.code !== 200) {
-                notify(result?.message || result?.msg || 'notify.pallet.location_not_in_warehouse', { type: 'warning' });
+                // サーバーメッセージは共通リクエストが既に表示する。無いときだけ画面側で補う
+                if (!result?.message && !result?.msg) {
+                    notify('notify.pallet.location_not_in_warehouse', { type: 'warning' });
+                }
                 return;
             }
             setLocationCode(result.data?.locCd || trimmed);

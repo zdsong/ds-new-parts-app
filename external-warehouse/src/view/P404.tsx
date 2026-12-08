@@ -30,9 +30,8 @@ import { buttonSx, formSx, tableSx } from '../styles/commonSX';
  * | 4 行目 | 備考（全幅） | — |
  *
  * 品目一覧は「使用数・紛失／破損数・破棄数」を画面内で編集できる。
- *
- * 補足：バックエンドに移動依頼系の API が無いため、表示データは一覧（P403）から受け取った内容と
- *      フロント側の仮データで構成する。API 連携時は「API 連携箇所」のコメント箇所を差し替える。
+ * 一覧で移動依頼番号をクリックしたとき、GET /api/transfer/detail で内容を取得する。
+ * 更新は POST /api/transfer/update、品目追加の検索は GET /api/transfer/candidates を使う。
  */
 
 /** 一覧（P403）から受け取る移動依頼の内容 */
@@ -65,6 +64,8 @@ interface DetailRow {
     /** 破棄数 */
     discardQty: number;
     palletNo: string;
+    /** 登録済み明細の明細番号。画面で追加した行は未採番 */
+    detailNo?: number;
 }
 
 /** 品目検索の検索結果行 */
@@ -84,78 +85,41 @@ interface OptionItem {
     value: string;
 }
 
-/** 移動（出庫／入庫）品目検索の仮データ（本来は在庫 API から取得する） */
-const SEARCH_ITEMS: SearchItem[] = [
-    {
-        id: '1',
-        itemCode: 'GP20A-101-RN-NAV3-00',
-        itemName: 'アルミ支柱 A',
-        itemType: '部品',
-        storageLocation: '行田工場',
-        palletNo: 'B261010-001',
-        quantity: 100,
-    },
-    {
-        id: '2',
-        itemCode: 'TLR560LB-S400-200-00',
-        itemName: '本体ASSY H400',
-        itemType: '部品',
-        storageLocation: '行田工場',
-        palletNo: 'B261010-002',
-        quantity: 100,
-    },
-    {
-        id: '3',
-        itemCode: 'GP20A-102-RN-NAV3-00',
-        itemName: 'アルミ支柱 B',
-        itemType: '部品',
-        storageLocation: '行田工場',
-        palletNo: 'B261010-003',
-        quantity: 30,
-    },
-    {
-        id: '4',
-        itemCode: 'HP30C-310-RN-NBV2-01',
-        itemName: '化粧キャップ C',
-        itemType: '部品',
-        storageLocation: '行田工場',
-        palletNo: 'B261010-004',
-        quantity: 20,
-    },
-    {
-        id: '5',
-        itemCode: 'GP20A-201-RN-NAV3-00',
-        itemName: 'アルミ支柱 C',
-        itemType: '部品',
-        storageLocation: '外部倉庫',
-        palletNo: 'B261020-001',
-        quantity: 40,
-    },
-    {
-        id: '6',
-        itemCode: 'TLR560LB-S400-210-00',
-        itemName: '本体ASSY H410',
-        itemType: '部品',
-        storageLocation: '外部倉庫',
-        palletNo: 'B261020-002',
-        quantity: 60,
-    },
-    {
-        id: '7',
-        itemCode: 'V15FSM-100-00',
-        itemName: '本体ASSY',
-        itemType: '製品',
-        storageLocation: '外部倉庫',
-        palletNo: 'B261020-003',
-        quantity: 10,
-    },
-];
+/** 移動依頼詳細 API の明細 */
+interface ApiDetailLine {
+    detailNo?: number;
+    itemCode?: string;
+    itemName?: string;
+    storageQty?: number | string;
+    usedQty?: number | string;
+    lostDamagedQty?: number | string;
+    disposalQty?: number | string;
+    palletNo?: string;
+}
 
-/** 品目が取得できなかった場合の明細（設計書の画面イメージに合わせた仮データ） */
-const DEFAULT_ITEMS = [
-    { itemCode: 'GP20A-101-RN-NAV3-00', itemName: 'アルミ支柱 A' },
-    { itemCode: 'TLR560LB-S400-200-00', itemName: '本体ASSY H400' },
-];
+/** 移動依頼詳細 API の応答 */
+interface ApiDetail {
+    requestNo?: string;
+    status?: string;
+    statusLabel?: string;
+    sourceWhCd?: string;
+    destWhCd?: string;
+    desiredDate?: string;
+    requester?: string;
+    memo?: string;
+    details?: ApiDetailLine[];
+}
+
+/** 品目検索 API の 1 行 */
+interface ApiCandidateRow {
+    id?: string | number;
+    itemCode?: string;
+    itemName?: string;
+    classificationLabel?: string;
+    whName?: string;
+    palletNo?: string;
+    qty?: number | string;
+}
 
 /** 選択値を取り出す（選択コンポーネントは選択肢オブジェクトを返すため key に正規化する） */
 const normalizeChoiceValue = (value: any): string => {
@@ -169,87 +133,95 @@ const normalizeNumber = (value: any): number => {
     return Number.isFinite(normalized) ? normalized : 0;
 };
 
-/** 表示用の依頼者名（一覧は「山田 太郎（生産管理）」の形式のため、所属を除いた氏名にする） */
-const normalizeRequester = (value?: string): string =>
-    (value || '').replace(/（.*?）|\(.*?\)/g, '').trim();
-
 /** 日付を入力欄の形式（yyyy-mm-dd）に揃える */
 const normalizeDate = (value?: string): string => (value || '').replace(/\//g, '-');
 
-/** 基本情報の初期値を作る */
-const buildFormDefaults = (state: Partial<MoveRequestDetailState>) => ({
-    requestNo: state.requestNo || 'O-260805-001',
-    // 依頼状況はコードではなく表示名で保持する（P401 の移動状況と同じ扱い）
-    status: state.status || 'TF_P',
-    destWarehouse: state.destWarehouse || '20',
-    locationNo: 'B-1-1-1-1',
-    desiredDate: normalizeDate(state.desiredDate),
-    requester: normalizeRequester(state.requester),
+/** 基本情報が未取得のときの空の値 */
+const emptyForm = (requestNo = '') => ({
+    requestNo,
+    status: '',
+    destWarehouse: '',
+    locationNo: '',
+    desiredDate: '',
+    requester: '',
     remark: '',
 });
 
-/**
- * 明細の初期値を作る（品目は一覧から受け取った内容を使う）
- * 数量は設計書の画面イメージに合わせた仮データ（保管数 100、1 行目のみ紛失／破損数 1）。
- */
-const buildInitialDetails = (state: Partial<MoveRequestDetailState>): DetailRow[] => {
-    const items = state.items && state.items.length > 0 ? state.items : DEFAULT_ITEMS;
-    return items.map((item, index) => ({
-        id: `detail-${index + 1}`,
-        itemCode: item.itemCode,
-        itemName: item.itemName,
-        stockQty: 100,
-        useQty: 10,
-        lostQty: index === 0 ? 1 : 0,
-        discardQty: 0,
-        palletNo: `B261010-${String(index + 1).padStart(3, '0')}`,
+/** API のヘッダを基本情報の入力値にする */
+const toFormData = (detail: ApiDetail) => ({
+    requestNo: detail.requestNo || '',
+    status: detail.statusLabel || detail.status || '',
+    destWarehouse: detail.destWhCd || '',
+    locationNo: '',
+    desiredDate: normalizeDate(detail.desiredDate),
+    requester: detail.requester || '',
+    remark: detail.memo || '',
+});
+
+/** API の明細を画面の行にする */
+const toDetailRows = (lines: ApiDetailLine[] = []): DetailRow[] =>
+    lines.map((line, index) => ({
+        id: String(line.detailNo ?? `line-${index + 1}`),
+        detailNo: line.detailNo,
+        itemCode: line.itemCode || '',
+        itemName: line.itemName || '',
+        stockQty: Number(line.storageQty ?? 0),
+        useQty: Number(line.usedQty ?? 0),
+        lostQty: Number(line.lostDamagedQty ?? 0),
+        discardQty: Number(line.disposalQty ?? 0),
+        palletNo: line.palletNo || '',
     }));
-};
+
+/** 品目検索 API の結果を画面の行に変換する */
+const toSearchItem = (row: ApiCandidateRow): SearchItem => ({
+    id: String(row.id ?? ''),
+    itemCode: row.itemCode || '',
+    itemName: row.itemName || '',
+    itemType: row.classificationLabel || '',
+    storageLocation: row.whName || '',
+    palletNo: row.palletNo || '',
+    quantity: Number(row.qty ?? 0),
+});
 
 const P404: React.FC = () => {
     const notify = useNotify();
     const navigate = useNavigate();
     const location = useLocation();
 
-    /** 一覧（P403）から渡された移動依頼の内容 */
+    /** 一覧（P403）から渡された移動依頼番号 */
     const state = (location.state || {}) as Partial<MoveRequestDetailState>;
+    const requestNo = state.requestNo || '';
 
     // 画面固有の値
     const title = '移動依頼（出庫）詳細';
     const itemModalTitle = '移動（出庫）品目検索';
     const formId = 'p404-form';
-    // 品目検索の保管倉庫の初期値（出庫は行田工場の在庫を移動する）
     const { request } = useApiRequest();
-    const defaultStorage = '10';
+    // 品目検索の保管倉庫。詳細取得後は移動元倉庫に合わせる
+    const [sourceWhCd, setSourceWhCd] = useState('10');
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [locationOptions, setLocationOptions] = useState<OptionItem[]>([]);
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
     const [statusOptions, setStatusOptions] = useState<OptionItem[]>([]);
 
-    // 基本情報の初期値（クリア時に戻す先）
-    const [initialForm] = useState(() => buildFormDefaults(state));
-    const [destWhCd, setDestWhCd] = useState(initialForm.destWarehouse);
+    // 基本情報の初期値（クリア時に戻す先。取得後に更新する）
+    const [initialForm, setInitialForm] = useState(() => emptyForm(requestNo));
+    const [destWhCd, setDestWhCd] = useState('');
     // 明細の初期値（クリア時に戻す先）
-    const [initialDetails] = useState(() => buildInitialDetails(state));
+    const [initialDetails, setInitialDetails] = useState<DetailRow[]>([]);
 
-    const [formData, setFormData] = useState(initialForm);
+    const [formData, setFormData] = useState(() => emptyForm(requestNo));
     // フォームを初期値で再描画するための世代番号
     const [formVersion, setFormVersion] = useState(0);
     // 品目明細
     // AG Grid はセル編集時に渡した行オブジェクトを直接書き換えるため、クリア用の初期値は
     // 別オブジェクトとして保持する（同じオブジェクトを共有すると初期値まで編集後の値になる）。
-    const [details, setDetails] = useState<DetailRow[]>(() =>
-        initialDetails.map((detail) => ({ ...detail }))
-    );
+    const [details, setDetails] = useState<DetailRow[]>([]);
 
     // 品目検索モーダル
     const [itemModalOpen, setItemModalOpen] = useState(false);
-    const [searchCondition, setSearchCondition] = useState<{
-        storageLocation: string;
-        itemTypes: string[];
-        itemCode: string;
-        itemName: string;
-    }>({ storageLocation: defaultStorage, itemTypes: [], itemCode: '', itemName: '' });
+    const [searchFormVersion, setSearchFormVersion] = useState(0);
+    const [candidates, setCandidates] = useState<SearchItem[]>([]);
 
     /** 移動状況・区分は辞書、移動先は倉庫マスタから取得する */
     useEffect(() => {
@@ -269,6 +241,54 @@ const P404: React.FC = () => {
         };
         fetchOptions();
     }, []);
+
+    /** 移動依頼番号の詳細を取得して画面へ出す */
+    const applyDetail = useCallback((detail: ApiDetail) => {
+        const nextForm = toFormData(detail);
+        const nextDetails = toDetailRows(detail.details);
+        setSourceWhCd(detail.sourceWhCd || '10');
+        setInitialForm(nextForm);
+        setInitialDetails(nextDetails);
+        setFormData(nextForm);
+        setDestWhCd(nextForm.destWarehouse);
+        setFormVersion((version) => version + 1);
+        setDetails(nextDetails.map((row) => ({ ...row })));
+    }, []);
+
+    useEffect(() => {
+        if (!requestNo) {
+            notify('notify.transfer.request_no_missing', { type: 'warning' });
+            return;
+        }
+        let cancelled = false;
+        const loadDetail = async () => {
+            try {
+                const result = await request(
+                    'get',
+                    'api/transfer/detail',
+                    {},
+                    { requestNo },
+                    true,
+                    false
+                );
+                if (cancelled) return;
+                const detail = result?.data as ApiDetail | null;
+                if (!result || result.code !== 200 || !detail) {
+                    if (!result?.message && !result?.msg) {
+                        notify('notify.transfer.fetch_failed', { type: 'error' });
+                    }
+                    return;
+                }
+                applyDetail(detail);
+            } catch (error) {
+                console.error(error);
+            }
+        };
+        loadDetail();
+        return () => {
+            cancelled = true;
+        };
+    }, [requestNo]);
 
     useEffect(() => {
         if (statusOptions.length === 0) return;
@@ -300,23 +320,32 @@ const P404: React.FC = () => {
     /** 明細に追加済みのパレット番号 */
     const addedPalletNos = useMemo(() => details.map((detail) => detail.palletNo), [details]);
 
-    /** 検索結果（保管倉庫・製品／部品・品目コード・品目名で絞り込む） */
-    const searchResult = useMemo(() => {
-        const storageLabel =
-            warehouseOptions.find((choice) => choice.key === searchCondition.storageLocation)?.value || '';
-        const typeLabels = classificationOptions
-            .filter((choice) => searchCondition.itemTypes.includes(choice.key))
-            .map((choice) => choice.value);
-        const code = searchCondition.itemCode.trim();
-        const name = searchCondition.itemName.trim();
-        return SEARCH_ITEMS.filter(
-            (item) =>
-                (!storageLabel || item.storageLocation === storageLabel) &&
-                (searchCondition.itemTypes.length === 0 || typeLabels.includes(item.itemType)) &&
-                (!code || item.itemCode.includes(code)) &&
-                (!name || item.itemName.includes(name))
-        );
-    }, [searchCondition, warehouseOptions, classificationOptions]);
+    /** 品目検索を実行して結果を取得する */
+    const fetchCandidates = useCallback(
+        async (condition: { storageLocation: string; itemTypes: string[]; itemCode: string; itemName: string }) => {
+            try {
+                const response = await request(
+                    'get',
+                    'api/transfer/candidates',
+                    {},
+                    {
+                        whCd: condition.storageLocation,
+                        classificationCodes: condition.itemTypes.join(','),
+                        itemCode: condition.itemCode,
+                        itemName: condition.itemName,
+                    },
+                    false,
+                    false
+                );
+                const rows: ApiCandidateRow[] = response?.data || [];
+                setCandidates(rows.map(toSearchItem));
+            } catch (error) {
+                console.error(error);
+                setCandidates([]);
+            }
+        },
+        [request]
+    );
 
     /** 明細 1 行分の入力チェック結果（移動する数量が保管数を超えていないか） */
     const isOverStock = useCallback(
@@ -417,13 +446,15 @@ const P404: React.FC = () => {
 
     /** 品目検索モーダルを開く */
     const handleOpenItemModal = () => {
-        setSearchCondition({
-            storageLocation: defaultStorage,
-            itemTypes: [],
+        const condition = {
+            storageLocation: sourceWhCd,
+            itemTypes: [] as string[],
             itemCode: '',
             itemName: '',
-        });
+        };
+        setSearchFormVersion((version) => version + 1);
         setItemModalOpen(true);
+        fetchCandidates(condition);
     };
 
     /** 品目検索モーダルを閉じる */
@@ -434,8 +465,8 @@ const P404: React.FC = () => {
         const itemTypes = Array.isArray(values?.itemTypes)
             ? values.itemTypes.map((value: any) => normalizeChoiceValue(value))
             : [];
-        setSearchCondition({
-            storageLocation: normalizeChoiceValue(values?.storageLocation) || defaultStorage,
+        fetchCandidates({
+            storageLocation: normalizeChoiceValue(values?.storageLocation) || sourceWhCd,
             itemTypes,
             itemCode: values?.itemCode || '',
             itemName: values?.itemName || '',
@@ -444,12 +475,14 @@ const P404: React.FC = () => {
 
     /** 検索条件をクリアする */
     const handleSearchClear = () => {
-        setSearchCondition({
-            storageLocation: defaultStorage,
-            itemTypes: [],
+        const condition = {
+            storageLocation: sourceWhCd,
+            itemTypes: [] as string[],
             itemCode: '',
             itemName: '',
-        });
+        };
+        setSearchFormVersion((version) => version + 1);
+        fetchCandidates(condition);
     };
 
     /** 検索結果から明細を追加する */
@@ -480,9 +513,77 @@ const P404: React.FC = () => {
      */
     const handleClear = () => {
         setFormData({ ...initialForm });
+        setDestWhCd(initialForm.destWarehouse);
         setFormVersion((version) => version + 1);
         setDetails(initialDetails.map((detail) => ({ ...detail })));
         notify('notify.common.edit_cleared', { type: 'info' });
+    };
+
+    /** 移動依頼を更新する */
+    const handleUpdate = async (values: any) => {
+        const currentRequestNo = values?.requestNo || requestNo;
+        const destWarehouse = normalizeChoiceValue(values?.destWarehouse);
+        if (!currentRequestNo) {
+            notify('notify.transfer.request_no_missing', { type: 'warning' });
+            return;
+        }
+        if (!destWarehouse) {
+            notify('notify.transfer.select_destination', { type: 'warning' });
+            return;
+        }
+        if (details.length === 0) {
+            notify('notify.transfer.add_move_items', { type: 'warning' });
+            return;
+        }
+        if (details.some(isOverStock)) {
+            notify('notify.transfer.move_qty_over_stock', { type: 'warning' });
+            return;
+        }
+        try {
+            const response = await request(
+                'post',
+                'api/transfer/update',
+                {
+                    requestNo: currentRequestNo,
+                    sourceWhCd,
+                    destWhCd: destWarehouse,
+                    desiredDate: values?.desiredDate || '',
+                    requester: values?.requester || '',
+                    memo: values?.remark || '',
+                    details: details.map((detail) => ({
+                        detailNo: detail.detailNo ?? null,
+                        itemCode: detail.itemCode,
+                        itemName: detail.itemName,
+                        storageQty: detail.stockQty,
+                        usedQty: detail.useQty,
+                        lostDamagedQty: detail.lostQty,
+                        disposalQty: detail.discardQty,
+                        palletNo: detail.palletNo,
+                    })),
+                },
+                {},
+                true,
+                false
+            );
+            if (response?.code >= 200 && response?.code < 300) {
+                notify('notify.transfer.updated', { type: 'success' });
+                const refreshed = await request(
+                    'get',
+                    'api/transfer/detail',
+                    {},
+                    { requestNo: currentRequestNo },
+                    false,
+                    false
+                );
+                if (refreshed?.data) {
+                    applyDetail(refreshed.data as ApiDetail);
+                }
+            } else if (!response?.message && !response?.msg) {
+                notify('notify.transfer.update_failed', { type: 'error' });
+            }
+        } catch (error) {
+            console.error(error);
+        }
     };
 
     /** 前画面（移動依頼一覧）へ戻る */
@@ -543,7 +644,7 @@ const P404: React.FC = () => {
                     key={formVersion}
                     id={formId}
                     sx={formSx.formContainer}
-                    onSubmit={() => undefined}
+                    onSubmit={handleUpdate}
                     toolbar={false}
                     defaultValues={formData}
                 >
@@ -653,8 +754,7 @@ const P404: React.FC = () => {
                         クリア
                     </button>
                 </div>
-                {/* 更新は設計書の配置のみ（保存 API が未実装のため画面内の動作は未実装） */}
-                <button style={buttonSx.button} type="button" title="更新機能は未実装です">
+                <button style={buttonSx.button} type="submit" form={formId}>
                     更新
                 </button>
             </div>
@@ -676,11 +776,12 @@ const P404: React.FC = () => {
                 {/* モーダルの共通スタイルは余白 0 のため、ここで左右の余白を補う */}
                 <Box sx={{ px: 2, pb: 1 }}>
                     <SimpleForm
+                        key={searchFormVersion}
                         sx={formSx.formContainer}
                         onSubmit={handleSearch}
                         toolbar={false}
                         defaultValues={{
-                            storageLocation: defaultStorage,
+                            storageLocation: sourceWhCd,
                             itemTypes: [],
                             itemCode: '',
                             itemName: '',
@@ -713,12 +814,12 @@ const P404: React.FC = () => {
                     </SimpleForm>
 
                     <Typography variant={'body2'} sx={{ mt: 1, mb: 0.5, fontSize: 13 }}>
-                        検索結果 {searchResult.length} 件
+                        検索結果 {candidates.length} 件
                     </Typography>
                     <div className="ag-theme-alpine move-search-grid" style={tableSx.tableContainer}>
                         <ResultGrid<SearchItem>
                             columnDefs={searchColumnDefs}
-                            rowData={searchResult}
+                            rowData={candidates}
                             page={1}
                             onPageChange={() => undefined}
                             rowUniqueKey="id"

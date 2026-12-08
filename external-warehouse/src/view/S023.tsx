@@ -18,61 +18,48 @@ interface DictDetailFormData {
     dictType: string;
 }
 
-const S023: React.FC = () => {
-    const { request } = useApiRequest();
-    const location = useLocation();
-    const [formDefaultValues, setFormDefaultValues] = useState<DictDetailFormData>({
+/** デフォルトの初期値。辞書 sys_is_default の No */
+const DEFAULT_IS_DEFAULT = 'N';
+
+/** 新規はデフォルトを No にする。変更時は渡された値を使う */
+const buildFormDefaultValues = (state?: { dictData?: DictDetailFormData; dictType?: string }): DictDetailFormData => {
+    if (state?.dictData) {
+        const stateDictData = state.dictData;
+        return {
+            dictCode: stateDictData.dictCode || '',
+            dictLabel: stateDictData.dictLabel || '',
+            dictValue: stateDictData.dictValue || '',
+            dictSort: stateDictData.dictSort?.toString() || '0',
+            status: stateDictData.status?.toString() || '0',
+            isDefault: stateDictData.isDefault || DEFAULT_IS_DEFAULT,
+            remark: stateDictData.remark || '',
+            dictType: stateDictData.dictType || '',
+        };
+    }
+    return {
         dictLabel: '',
         dictValue: '',
         dictSort: '0',
         status: '0',
-        isDefault:'',
+        isDefault: DEFAULT_IS_DEFAULT,
         remark: '',
-        dictType: ''
-    });
-    const [isEditMode, setIsEditMode] = useState(false);
+        dictType: state?.dictType || '',
+    };
+};
+
+const S023: React.FC = () => {
+    const { request } = useApiRequest();
+    const location = useLocation();
+    // 初期値は初回描画時に確定させる。後から defaultValues だけ変えても入力欄は空のままになる
+    const [formDefaultValues, setFormDefaultValues] = useState<DictDetailFormData>(() => buildFormDefaultValues(location.state));
+    const [isEditMode, setIsEditMode] = useState(!!location.state?.dictData);
 
     const navigate = useNavigate();
     const notify = useNotify();
 
     useEffect(() => {
-        if (location.state?.dictData) {
-            const stateDictData = location.state.dictData;
-            setFormDefaultValues({
-                dictCode: stateDictData.dictCode || '',
-                dictLabel: stateDictData.dictLabel || '',
-                dictValue: stateDictData.dictValue || '',
-                dictSort: stateDictData.dictSort?.toString() || '0',
-                status: stateDictData.status?.toString() || '0',
-                isDefault:stateDictData.isDefault || '',
-                remark: stateDictData.remark || '',
-                dictType: stateDictData.dictType || ''
-            });
-            setIsEditMode(true);
-        } else if (location.state?.dictType) {
-            setFormDefaultValues({
-                dictLabel: '',
-                dictValue: '',
-                dictSort: '0',
-                status: '0',
-                isDefault: '',
-                remark: '',
-                dictType: location.state.dictType
-            });
-            setIsEditMode(false);
-        } else {
-            setIsEditMode(false);
-            setFormDefaultValues({
-                dictLabel: '',
-                dictValue: '',
-                dictSort: '0',
-                status: '0',
-                isDefault:'',
-                remark: '',
-                dictType: ''
-            });
-        }
-
+        setFormDefaultValues(buildFormDefaultValues(location.state));
+        setIsEditMode(!!location.state?.dictData);
     }, [location.state]);
 
     const handleSubmit = async (data: any) => {
@@ -131,6 +118,7 @@ const S023: React.FC = () => {
         <PageContainer titleUnderline bottomSpace title={isEditMode ? '辞書明細の変更' : '新しい辞書明細'}>
             <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="辞書明細情報">
                 <SimpleForm
+                    key={isEditMode ? `edit-${formDefaultValues.dictCode}` : `new-${formDefaultValues.dictType}`}
                     sx={formSx.formContainer}
                     onSubmit={handleSubmit}
                     toolbar={false}

@@ -72,6 +72,11 @@ const notifyMessages = {
         enter_pallet_no: 'パレット番号を入力してください。',
         enter_location: '入庫ロケを入力してください。',
         inbound_registered: '入庫を登録しました。',
+        pallet_mismatch: 'パレット番号が一致しません。',
+        outbound_request_missing: '現在のパレットに移動依頼情報がありません。',
+        outbound_empty: '本日の出庫データはありません。',
+        outbound_registered: '出庫を登録しました。',
+        outbound_no_stock: '出庫する在庫が見つかりません。',
     },
     transfer: {
         registration_not_found: '移動登録情報を確認できません。',

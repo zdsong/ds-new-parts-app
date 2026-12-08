@@ -127,6 +127,17 @@ const CLASSIFICATION_DICT_TYPE = 'bss_classification';
 /** 品目検索結果の 1 ページあたりの件数 */
 const SEARCH_PAGE_SIZE = 10;
 
+/** 基本情報の初期値（移動依頼の登録後もこの状態に戻す） */
+const createInitialForm = (): MoveRequestForm => ({
+    requestNo: '',
+    status: '移動依頼',
+    destWarehouse: DEFAULT_DEST_WH_CD,
+    locationNo: '',
+    desiredDate: today(),
+    requester: getLoginUserName(),
+    remark: '',
+});
+
 /** ログインユーザーの表示名を取得する（依頼者の初期値） */
 const getLoginUserName = (): string => {
     try {
@@ -178,15 +189,7 @@ const P401: React.FC = () => {
     const { request } = useApiRequest();
 
     // 基本情報（フォームの初期値）
-    const [formData, setFormData] = useState<MoveRequestForm>({
-        requestNo: '',
-        status: '移動依頼',
-        destWarehouse: DEFAULT_DEST_WH_CD,
-        locationNo: '',
-        desiredDate: today(),
-        requester: getLoginUserName(),
-        remark: '',
-    });
+    const [formData, setFormData] = useState<MoveRequestForm>(createInitialForm);
     // フォームを初期値で再描画するための世代番号
     const [formVersion, setFormVersion] = useState(0);
     // 品目明細（画面初期化時は空）
@@ -464,15 +467,7 @@ const P401: React.FC = () => {
 
     /** 入力を初期状態に戻す */
     const handleClear = () => {
-        setFormData({
-            requestNo: '',
-            status: '移動依頼',
-            destWarehouse: DEFAULT_DEST_WH_CD,
-            locationNo: '',
-            desiredDate: today(),
-            requester: getLoginUserName(),
-            remark: '',
-        });
+        setFormData(createInitialForm());
         setDestWhCd(DEFAULT_DEST_WH_CD);
         setFormVersion((version) => version + 1);
         setDetails([]);
@@ -532,15 +527,9 @@ const P401: React.FC = () => {
             const response = await request('post', 'api/transfer/request', payload, {}, true, false);
             if (response?.code >= 200 && response?.code < 300) {
                 const requestNo = response?.data || '';
-                setFormData({
-                    requestNo,
-                    status: '移動依頼',
-                    destWarehouse,
-                    locationNo: payload.destLocCd,
-                    desiredDate: payload.desiredDate,
-                    requester: payload.requester,
-                    remark: payload.memo,
-                });
+                // 登録後は基本情報を初期状態に戻す
+                setFormData(createInitialForm());
+                setDestWhCd(DEFAULT_DEST_WH_CD);
                 setFormVersion((version) => version + 1);
                 setDetails([]);
                 notify('notify.transfer.registered', { type: 'success', messageArgs: { requestNo } });

@@ -86,17 +86,6 @@ interface SearchCondition {
     statuses: string[];
 }
 
-// 詳細画面（P404）はまだ 1・2・3 と倉庫 1・2 で表示している
-const LEGACY_STATUS: Record<string, string> = {
-    TF: '1',
-    TF_P: '2',
-    TF_F: '3',
-};
-const LEGACY_WAREHOUSE: Record<string, string> = {
-    '10': '1',
-    '20': '2',
-};
-
 /** 画面に出す移動状況（辞書 bss_transfer_status から取得する） */
 
 /** 検索条件の初期値 */
@@ -258,19 +247,11 @@ const P403: React.FC = () => {
         setPage(1);
     };
 
-    /**
-     * 移動依頼番号クリック時の処理。
-     * 出庫詳細へ遷移する。詳細画面はまだ旧コードで表示するため、渡す値だけ合わせる。
-     */
+    /** 移動依頼番号をクリックしたら、その番号の詳細（P404）を開く */
     const handleOpenDetail = (row: MoveRequestRow) => {
         navigate('/P404', {
             state: {
                 requestNo: row.requestNo,
-                status: LEGACY_STATUS[row.status] || row.status,
-                destWarehouse: LEGACY_WAREHOUSE[row.destWhCd] || row.destWhCd,
-                desiredDate: row.desiredDate,
-                requester: row.requester,
-                items: row.items || [],
             },
         });
     };

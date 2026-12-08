@@ -3,7 +3,8 @@ import { Box } from '@mui/material';
 import { useNotify } from 'react-admin';
 import type { DecodeHintType, MultiFormatReader } from '@zxing/library';
 
-import { spSquareReadonlyStyle, spSx } from '../styles/spSx';
+import useApiRequest from '../adapters/apiUtil';
+import { spSquareInputStyle, spSquareReadonlyStyle, spSx } from '../styles/spSx';
 
 /** 読み取りライブラリ（ZXing）のモジュール型 */
 type ZxingModule = typeof import('@zxing/library');
@@ -84,6 +85,12 @@ const guideStyle: React.CSSProperties = {
     lineHeight: 1.5,
 };
 
+/** テスト用に手入力できるパレット番号 */
+const scanInputStyle: React.CSSProperties = {
+    ...spSquareInputStyle,
+    width: '100%',
+};
+
 /** 読み取り結果の表示欄 */
 const valueBoxStyle: React.CSSProperties = {
     ...spSquareReadonlyStyle,
@@ -108,8 +115,10 @@ const actionButtonStyle: React.CSSProperties = {
     cursor: 'pointer',
 };
 
-/** 本日の出庫 1 件。表示順はロケーションの昇順 */
+/** 読み取りで表示する本日の出庫 1 件 */
 interface OutboundItem {
+    requestNo: string;
+    detailNo: number;
     location: string;
     palletNo: string;
     itemCode: string;
@@ -130,19 +139,34 @@ const formatQuantity = (value: number): string => {
     return value.toLocaleString('ja-JP');
 };
 
-/** ロケーション昇順。空のロケーションは末尾 */
-const byLocation = (left: OutboundItem, right: OutboundItem): number =>
-    left.location.localeCompare(right.location, 'ja');
+/** 出庫明細の API 行を画面用に変換する */
+const toOutboundItem = (row: Record<string, unknown>): OutboundItem => ({
+    requestNo: String(row.requestNo || ''),
+    detailNo: Number(row.detailNo || 0),
+    location: String(row.location || ''),
+    palletNo: String(row.palletNo || ''),
+    itemCode: String(row.itemCode || ''),
+    itemName: String(row.itemName || ''),
+    categoryLabel: String(row.categoryLabel || ''),
+    quantity: Number(row.quantity ?? 0),
+    operatorName: String(row.operatorName || ''),
+    firstArticle: row.firstOfSeasonFlg === '1',
+    systemRemark: String(row.systemRemark || ''),
+    warehouseName: String(row.warehouseName || ''),
+    memo1: String(row.memo1 || ''),
+    memo2: String(row.memo2 || ''),
+});
 
 /**
  * ロケ出庫登録画面（SP501）
  *
- * 本日の出庫が残っているあいだ、ロケーション昇順で 1 件ずつ表示する。
- * パレット番号を読み、表示中の番号と一致したときだけ確定できる。
- * 違う番号を読んだ場合はエラーにし、確定しない。
+ * 開いたときは明細を出さない。パレット番号を入力または読み取ったあと、
+ * 先に在庫があるかを確認し、在庫があるときだけ本日の移動依頼を表示する。
+ * 出庫すると移動依頼を移動予定にし、在庫数量を減らして在庫履歴を残す。
  */
 const SP501: React.FC = () => {
     const notify = useNotify();
+    const { request } = useApiRequest();
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
@@ -156,13 +180,19 @@ const SP501: React.FC = () => {
 
     const [cameraOpen, setCameraOpen] = useState(false);
     const [cameraError, setCameraError] = useState('');
-    // 本日の出庫。0 件になるまで、先頭（ロケーション昇順）を表示する
-    const [items, setItems] = useState<OutboundItem[]>([]);
-    const [scannedPalletNo, setScannedPalletNo] = useState('');
-    const [matchError, setMatchError] = useState('');
+    // 読み取ったパレットに一致した出庫。開いた直後は空
+    const [current, setCurrent] = useState<OutboundItem | null>(null);
+    const [palletNoInput, setPalletNoInput] = useState('');
+    const [processing, setProcessing] = useState(false);
 
-    const current = items[0];
-    const matched = Boolean(current && scannedPalletNo && scannedPalletNo === current.palletNo);
+    const matched = Boolean(current && palletNoInput.trim() && palletNoInput.trim() === current.palletNo);
+
+    /** 入力欄で Enter を押したときは、読取ボタンと同じ処理にする */
+    const submitOnEnter = (event: React.KeyboardEvent<HTMLInputElement>, action: () => void) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        action();
+    };
 
     const stopCamera = () => {
         scanningRef.current = false;
@@ -185,23 +215,41 @@ const SP501: React.FC = () => {
         setCameraOpen(false);
     };
 
-    /** 読み取ったパレット番号を、表示中の番号と照合する */
-    const applyPalletScan = (value: string) => {
+    /**
+     * パレット番号で出庫明細を表示する。
+     * サーバーが先に在庫、次に移動依頼を確認し、メッセージは SP401 と同じ通知で出す。
+     */
+    const applyPalletScan = async (value: string) => {
         const trimmed = value.trim();
-        if (!trimmed) return;
         stopCamera();
         setCameraOpen(false);
-        if (!current) {
-            setScannedPalletNo('');
-            setMatchError('本日の出庫データはありません。');
+        if (!trimmed) {
+            notify('notify.pallet.enter_pallet_no', { type: 'warning' });
             return;
         }
-        setScannedPalletNo(trimmed);
-        if (trimmed !== current.palletNo) {
-            setMatchError('パレット番号が一致しません。');
-            return;
+        setPalletNoInput(trimmed);
+        try {
+            const result = await request(
+                'get',
+                'api/transfer/outbound/pallet',
+                { palletNo: trimmed },
+                {},
+                true,
+                false
+            );
+            if (!result || result.code !== 200 || !result.data) {
+                setCurrent(null);
+                // サーバーメッセージは共通リクエストが既に表示する。無いときだけ画面側で補う
+                if (!result?.message && !result?.msg) {
+                    notify('notify.pallet.fetch_failed', { type: 'error' });
+                }
+                return;
+            }
+            setCurrent(toOutboundItem(result.data as Record<string, unknown>));
+        } catch (error) {
+            console.error(error);
+            setCurrent(null);
         }
-        setMatchError('');
     };
 
     onCodeRef.current = (value: string) => {
@@ -397,16 +445,39 @@ const SP501: React.FC = () => {
         setCameraOpen(true);
     };
 
-    /** 照合できた出庫を確定し、残りをロケーション昇順で表示する */
-    const handleConfirm = () => {
+    /** 照合できた出庫を確定し、移動依頼と在庫を更新する */
+    const handleConfirm = async () => {
+        if (processing) return;
         if (!current || !matched) {
-            setMatchError(current ? 'パレット番号が一致しません。' : '本日の出庫データはありません。');
+            notify(current ? 'notify.pallet.pallet_mismatch' : 'notify.pallet.enter_pallet_no', { type: 'warning' });
             return;
         }
-        setItems((prev) => prev.slice(1).sort(byLocation));
-        setScannedPalletNo('');
-        setMatchError('');
-        notify('確定しました。', { type: 'success' });
+        setProcessing(true);
+        try {
+            const result = await request(
+                'post',
+                'api/transfer/outbound',
+                {
+                    transferRequestNo: current.requestNo,
+                    detailNo: current.detailNo,
+                    palletNo: palletNoInput.trim(),
+                },
+                {},
+                true,
+                false
+            );
+            if (result?.code >= 200 && result?.code < 300) {
+                setCurrent(null);
+                setPalletNoInput('');
+                notify('notify.pallet.outbound_registered', { type: 'success' });
+            } else if (!result?.message && !result?.msg) {
+                notify('notify.pallet.outbound_no_stock', { type: 'error' });
+            }
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setProcessing(false);
+        }
     };
 
     return (
@@ -414,7 +485,7 @@ const SP501: React.FC = () => {
             <Box sx={spSx.titleBar}>
                 <label style={spSx.title}>ロケ出庫登録</label>
             </Box>
-            <div style={guideStyle}>※本日出庫のデータが0件になるまで表示される。表示順はロケ昇順。</div>
+            <div style={guideStyle}>※パレット番号を読み取ると、本日の出庫データを表示します。</div>
 
             <div style={formColumn}>
                 <div style={spSx.field}>
@@ -474,7 +545,7 @@ const SP501: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <button type="button" style={actionButtonStyle} onClick={handleStartScan}>
+                    <button type="button" style={actionButtonStyle} onClick={() => { void applyPalletScan(palletNoInput); }}>
                         パレット番号読取
                     </button>
                     <span style={hintStyle}>※出庫のためのスキャン</span>
@@ -484,18 +555,25 @@ const SP501: React.FC = () => {
                         パレット番号
                         <span style={hintStyle}> ※照合（違うパレット番号読んだらエラー）</span>
                     </div>
-                    <div style={valueBoxStyle}>{scannedPalletNo}</div>
-                    {matchError ? <span style={hintStyle}>{matchError}</span> : null}
+                    <input
+                        style={scanInputStyle}
+                        value={palletNoInput}
+                        placeholder="パレット番号を入力"
+                        onChange={(event) => {
+                            setPalletNoInput(event.target.value);
+                        }}
+                        onKeyDown={(event) => submitOnEnter(event, () => { void applyPalletScan(palletNoInput); })}
+                    />
                 </div>
 
                 <div>
                     <button
                         type="button"
-                        style={matched ? actionButtonStyle : { ...actionButtonStyle, ...spSx.buttonDisabled }}
-                        onClick={handleConfirm}
-                        disabled={!matched}
+                        style={matched && !processing ? actionButtonStyle : { ...actionButtonStyle, ...spSx.buttonDisabled }}
+                        onClick={() => { void handleConfirm(); }}
+                        disabled={!matched || processing}
                     >
-                        確定
+                        出庫
                     </button>
                 </div>
             </div>

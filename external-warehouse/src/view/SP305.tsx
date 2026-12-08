@@ -33,7 +33,8 @@ import type {
  *   （PUT /api/pallet/{palletNo}/printed）を行う。
  *   ダイアログ表示中に画面を描き換えると、端末によってはダイアログが閉じ、直接印刷される。
  *   印刷では在庫情報詳細と在庫履歴は登録しない。
- *   印刷済み（printed_flg=1）の場合は、印刷以外の操作（更新・削除・明細の増減など）をできないようにする。
+ *   印刷済み（printed_flg=1）の場合は、印刷以外の操作（更新・削除など）をできないようにする。
+ *   パレット状態は変更できない。明細の追加・明細ごとの削除もしない。
  */
 interface Sp305State {
     /** 表示するパレット番号 */
@@ -43,14 +44,6 @@ interface Sp305State {
     /** 品目検索（SP302）から戻った場合の編集途中の基本情報 */
     pallet?: PalletFormData;
 }
-
-/** 文字リンクと同じ見た目のボタン（Chrome / Safari の既定ボタン枠を出さない） */
-const textButton: React.CSSProperties = {
-    border: 'none',
-    background: 'none',
-    padding: 0,
-    font: 'inherit',
-};
 
 /** カード内の縦積みレイアウト（SP302／SP301 と同じ並びに揃える） */
 const formColumn: React.CSSProperties = {
@@ -109,10 +102,9 @@ const SP305: React.FC = () => {
     const [registered, setRegistered] = useState({ at: '', by: '' });
     const [updated, setUpdated] = useState({ at: '', by: '' });
 
-    // 保管倉庫・ロケ番・辞書の選択肢
+    // 保管倉庫・辞書の選択肢
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
-    const [locationOptions, setLocationOptions] = useState<OptionItem[]>([]);
     const [palletStatusOptions, setPalletStatusOptions] = useState<OptionItem[]>([]);
     const [usableFlagOptions, setUsableFlagOptions] = useState<OptionItem[]>([]);
 
@@ -136,30 +128,6 @@ const SP305: React.FC = () => {
         };
         fetchOptions();
     }, []);
-
-    /** 保管倉庫に紐づくロケ番の選択肢を取得する */
-    useEffect(() => {
-        const fetchLocations = async () => {
-            if (!pallet.storageLocation) {
-                setLocationOptions([]);
-                return;
-            }
-            try {
-                const result = await request(
-                    'get',
-                    `api/common/${pallet.storageLocation}/location/options`,
-                    {},
-                    {},
-                    false,
-                    false
-                );
-                setLocationOptions(result?.data || []);
-            } catch (error) {
-                console.error(error);
-            }
-        };
-        fetchLocations();
-    }, [pallet.storageLocation]);
 
     /**
      * API から取得したパレット情報を画面に反映する
@@ -233,37 +201,12 @@ const SP305: React.FC = () => {
     const getWarehouseName = (whCd: string) =>
         warehouseOptions.find((option) => option.key === whCd)?.value || '';
 
-    /** 保管倉庫の変更を画面の状態に反映する（ロケ番は選び直す） */
+    /** 保管倉庫の変更を画面の状態に反映する */
     const handleWarehouseChange = (value: unknown) => {
         if (printed) return;
         const next = normalizeChoiceValue(value);
         if (next === pallet.storageLocation) return;
-        setPallet((prev) => ({ ...prev, storageLocation: next, locationNo: '' }));
-        setFormKey((key) => key + 1);
-    };
-
-    /** 品目検索（SP302）へ進んで品目を追加する */
-    const handleAddItem = () => {
-        if (printed) return;
-        navigate('/SP302', {
-            state: {
-                category: pallet.category,
-                details,
-                pallet,
-                returnTo: '/SP305',
-            },
-        });
-    };
-
-    /** 積載明細を画面から外す。更新時にこの結果を保存する */
-    const handleRemove = (id: string) => {
-        if (printed) return;
-        detailsEditedRef.current = true;
-        setDetails((prev) => {
-            const next = prev.filter((detail) => detail.id !== id);
-            detailsRef.current = next;
-            return next;
-        });
+        setPallet((prev) => ({ ...prev, storageLocation: next }));
     };
 
     /** 数量を更新する（± の増減・直接入力のどちらもここに集約する） */
@@ -279,10 +222,10 @@ const SP305: React.FC = () => {
         });
     };
 
-    /** パレット状態・使用可否を更新する */
+    /** 使用可否を更新する。パレット状態は変更しない */
     const handleDetailSelect = (
         id: string,
-        field: 'palletStatus' | 'usableFlag',
+        field: 'usableFlag',
         value: unknown
     ) => {
         if (printed) return;
@@ -319,7 +262,6 @@ const SP305: React.FC = () => {
 
         const classification = normalizeChoiceValue(values?.category) || pallet.category;
         const whCd = normalizeChoiceValue(values?.storageLocation) || pallet.storageLocation;
-        const locCd = normalizeChoiceValue(values?.locationNo) || pallet.locationNo;
 
         if (!classification) {
             notify('notify.pallet.category_required', { type: 'warning' });
@@ -327,10 +269,6 @@ const SP305: React.FC = () => {
         }
         if (!whCd) {
             notify('notify.pallet.warehouse_required', { type: 'warning' });
-            return null;
-        }
-        if (!locCd) {
-            notify('notify.pallet.location_required', { type: 'warning' });
             return null;
         }
         // 削除した明細を含めず、いま画面にある明細だけを保存する
@@ -349,7 +287,8 @@ const SP305: React.FC = () => {
                     version,
                     classification,
                     whCd,
-                    locCd,
+                    // 画面ではロケを編集しない。取得済みの値をそのまま戻す
+                    locCd: pallet.locationNo || '',
                     inboundDate,
                     assigneeBy: pallet.assigneeBy || null,
                     firstOfSeasonFlg: pallet.firstOfSeasonFlg || '0',
@@ -465,7 +404,7 @@ const SP305: React.FC = () => {
         notify('notify.pallet.print_one_sheet', { type: 'success' });
     };
 
-    /** 削除処理（パレット情報を削除して一覧へ戻る） */
+    /** パレット情報を削除して一覧へ戻る */
     const handleDelete = async () => {
         if (!palletNo) {
             notify('notify.pallet.number_not_specified', { type: 'warning' });
@@ -565,21 +504,6 @@ const SP305: React.FC = () => {
                             onChange={handleWarehouseChange}
                         />
                         <FormInput
-                            type={'filter-select'}
-                            source="locationNo"
-                            label="保管エリア（ロケ番）"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            choices={locationOptions}
-                            disabled={printed}
-                            onChange={(value) =>
-                                setPallet((prev) => ({
-                                    ...prev,
-                                    locationNo: normalizeChoiceValue(value),
-                                }))
-                            }
-                        />
-                        <FormInput
                             type={'text'}
                             source="assigneeName"
                             label="担当者"
@@ -648,20 +572,18 @@ const SP305: React.FC = () => {
             </Box>
 
             {/* 追加品目 */}
-            <Box sx={{ ...spSx.sectionTitle, justifyContent: 'space-between' }}>
+            <Box sx={spSx.sectionTitle}>
                 <span>{`■追加品目：${details.length}件`}</span>
-                <span
-                    style={printed ? spSx.linkDisabled : spSx.link}
-                    onClick={printed ? undefined : handleAddItem}
-                >
-                    ＋品目追加
-                </span>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {details.length === 0 ? (
                     <div style={spSx.empty}>積載する品目が登録されていません。</div>
                 ) : (
-                    details.map((detail, index) => (
+                    details.map((detail, index) => {
+                        const palletStatusLabel =
+                            palletStatusOptions.find((option) => option.key === detail.palletStatus)?.value
+                            || detail.palletStatus;
+                        return (
                         <div key={detail.id} style={spSx.itemCard}>
                             {/* 入力項目は FormInput を使うため、カードごとにフォームを持つ */}
                             <SimpleForm
@@ -674,17 +596,6 @@ const SP305: React.FC = () => {
                                 <div style={{ ...formColumn, gap: '6px' }}>
                                     <div style={spSx.itemHeader}>
                                         <span style={spSx.itemTitle}>{`No.${index + 1}`}</span>
-                                        <button
-                                            type="button"
-                                            style={{
-                                                ...textButton,
-                                                ...(printed ? spSx.linkDisabled : spSx.linkDanger),
-                                            }}
-                                            disabled={printed}
-                                            onClick={() => handleRemove(detail.id)}
-                                        >
-                                            削除
-                                        </button>
                                     </div>
                                     <div style={spSx.field}>
                                         <span style={spSx.fieldLabel}>品目コード</span>
@@ -705,18 +616,16 @@ const SP305: React.FC = () => {
                                             }
                                         />
                                     </div>
-                                    {/* パレット状態・使用可否：基本情報と同じ上下配置 */}
+                                    {/* パレット状態は変更できない。ラベルの下は無効の入力枠にする */}
                                     <FormInput
-                                        type={'select'}
-                                        source="palletStatus"
+                                        key={palletStatusLabel || 'pallet-status'}
+                                        type={'text'}
+                                        source="palletStatusLabel"
                                         label="パレット状態"
-                                        choices={palletStatusOptions}
-                                        disabled={printed}
                                         structure="top-bottom"
                                         sx={spFormInputSx}
-                                        onChange={(value) =>
-                                            handleDetailSelect(detail.id, 'palletStatus', value)
-                                        }
+                                        disabled
+                                        defaultValue={palletStatusLabel}
                                     />
                                     <FormInput
                                         type={'select'}
@@ -733,7 +642,8 @@ const SP305: React.FC = () => {
                                 </div>
                             </SimpleForm>
                         </div>
-                    ))
+                        );
+                    })
                 )}
             </Box>
 
@@ -751,7 +661,7 @@ const SP305: React.FC = () => {
                 </div>
             </Box>
 
-            {/* 操作ボタン（設計書どおり 左：削除、右：更新） */}
+            {/* 操作ボタン（左：削除、右：更新） */}
             <Box sx={{ ...spSx.buttonBar, justifyContent: 'space-between' }}>
                 <button
                     style={printed ? { ...spSx.secondaryButton, ...spSx.buttonDisabled } : spSx.secondaryButton}
