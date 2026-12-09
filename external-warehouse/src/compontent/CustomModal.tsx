@@ -36,6 +36,8 @@ interface CustomModalProps {
     actions?: ModalAction[];
     maxWidth?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
     fullScreen?: boolean;
+    /** 確認用。本文は2行程度で、大きな最小高さを付けない */
+    compact?: boolean;
     showCloseButton?: boolean;
     backdropClose?: boolean;
     dividers?: boolean;
@@ -58,6 +60,7 @@ const CustomModal: React.FC<CustomModalProps> = ({
     actions = [],
     maxWidth = 'md',
     fullScreen = false,
+    compact = false,
     showCloseButton = false,
     backdropClose = true,
     dividers = false,
@@ -132,14 +135,22 @@ const CustomModal: React.FC<CustomModalProps> = ({
             onClose={handleBackdropClick}
             maxWidth={maxWidth}
             fullWidth
-            fullScreen={fullScreen || isMobile}
+            fullScreen={compact ? false : (fullScreen || isMobile)}
+            hideBackdrop={compact}
             slotProps={{
                 paper: {
-                    sx: {
-                        // モバイルは --app-vh（dvh）基準。100vh だと下部ツールバー分はみ出す
-                        maxHeight: isMobile ? 'calc(var(--app-vh) * 0.9)' : '80vh',
-                        minHeight: isMobile ? '300px' : '30vh'
-                    }
+                    sx: compact
+                        ? {
+                            minHeight: 'auto',
+                            maxHeight: 'none',
+                            backgroundColor: '#ffffff',
+                            color: '#333333',
+                        }
+                        : {
+                            // モバイルは --app-vh（dvh）基準。100vh だと下部ツールバー分はみ出す
+                            maxHeight: isMobile ? 'calc(var(--app-vh) * 0.9)' : '80vh',
+                            minHeight: isMobile ? '300px' : '30vh'
+                        }
                 }
             }}
         >
@@ -147,6 +158,7 @@ const CustomModal: React.FC<CustomModalProps> = ({
             <DialogTitle 
                 sx={{
                     ...modalStyles.modalTitle,
+                    ...(compact && { backgroundColor: '#ffffff' }),
                     ...(dividers && { borderBottom: '1px solid var(--divider-color)' })
                 }}
                 {...titleProps}
@@ -172,16 +184,19 @@ const CustomModal: React.FC<CustomModalProps> = ({
             <DialogContent 
                 sx={{
                     ...modalStyles.modalContent,
+                    ...(compact && { backgroundColor: '#ffffff' }),
                     ...(dividers && { borderBottom: '1px solid var(--divider-color)' })
                 }}
                 {...contentProps}
             >
                 
                 <Box 
-                    sx={{
-                        ...modalStyles.modalContainer,
-                        ...modalStyles.modalContentInner,
-                    }}
+                    sx={compact
+                        ? { minHeight: 'auto', padding: '4px 8px' }
+                        : {
+                            ...modalStyles.modalContainer,
+                            ...modalStyles.modalContentInner,
+                        }}
                 >
                     {renderChildren()}
                 </Box>
@@ -190,7 +205,10 @@ const CustomModal: React.FC<CustomModalProps> = ({
             {/* アクションボタン領域 */}
             {displayActions.length > 0 && (
                 <DialogActions 
-                    sx={modalStyles.modalActions}
+                    sx={{
+                        ...modalStyles.modalActions,
+                        ...(compact && { backgroundColor: '#ffffff' }),
+                    }}
                     {...actionsProps}
                 >
                     {displayActions.map((action, index) => (

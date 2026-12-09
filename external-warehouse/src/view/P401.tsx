@@ -23,11 +23,11 @@ import { buttonSx, formSx, tableSx } from '../styles/commonSX';
  * 画面イメージ：②移動依頼管理　①行田工場から外部倉庫へ移動する場合（出庫）
  *
  * 構成は設計書の画面イメージに合わせている。
- *   ・基本情報…移動依頼番号／移動状況／移動先／ロケ番／移動希望日／依頼者／備考
+ *   ・基本情報…移動依頼番号／移動状況／移動先／移動希望日／依頼者／備考
  *   ・品目一覧…「品目追加」で「移動（出庫）品目検索」を開き、選択した品目を明細に追加する
- *   ・明細の使用数・紛失／破損数・破棄数は画面内で直接編集できる（設計書の入力欄に相当）
+ *   ・明細の出庫数・紛失／破損数・破棄数は画面内で直接編集できる（設計書の入力欄に相当）
  *
- * 移動先・ロケ番・製品／部品の選択肢は共通 API から取得する。
+ * 移動先・製品／部品の選択肢は共通 API から取得する。
  * 品目追加の検索対象は在庫情報詳細（bss_inventory_detail）で、在庫状況が在庫（PA）かつ
  * 割り当て数量を超えて残っている明細とする。
  * 「移動依頼」ボタンで bss_transfer_order／bss_transfer_order_detail へ登録する。
@@ -41,8 +41,6 @@ interface MoveRequestForm {
     status: string;
     /** 移動先（倉庫） */
     destWarehouse: string;
-    /** ロケ番 */
-    locationNo: string;
     /** 移動希望日（yyyy-mm-dd） */
     desiredDate: string;
     /** 依頼者 */
@@ -62,13 +60,15 @@ interface MoveRequestDetail {
     stockQty: number;
     /** 引当可能数（数量 − 割り当て数量） */
     availableQty: number;
-    /** 使用数（今回移動する数） */
+    /** 出庫数（今回移動する数） */
     useQty: number;
     /** 紛失／破損数 */
     lostQty: number;
     /** 破棄数 */
     discardQty: number;
     palletNo: string;
+    /** 在庫のある倉庫コード。追加後は同じ倉庫だけ検索できる */
+    whCd: string;
 }
 
 /** 移動（出庫）品目検索の検索結果行 */
@@ -80,6 +80,8 @@ interface SearchItem {
     itemType: string;
     storageLocation: string;
     palletNo: string;
+    /** 在庫のある倉庫コード */
+    whCd: string;
     quantity: number;
     /** 引当可能数（数量 − 割り当て数量） */
     availableQty: number;
@@ -118,35 +120,21 @@ interface SearchCondition {
 /** 移動元（出庫元）の倉庫コード。出庫は行田工場から移動する */
 const SOURCE_WH_CD = '10';
 
-/** 移動先の初期値。外部倉庫 */
-const DEFAULT_DEST_WH_CD = '20';
-
 /** 区分（製品／部品）の辞書タイプ */
 const CLASSIFICATION_DICT_TYPE = 'bss_classification';
 
 /** 品目検索結果の 1 ページあたりの件数 */
 const SEARCH_PAGE_SIZE = 10;
 
-/** 基本情報の初期値（移動依頼の登録後もこの状態に戻す） */
-const createInitialForm = (): MoveRequestForm => ({
+/** 基本情報の空の値。初期表示・クリア・登録成功で共通に使う */
+const createEmptyForm = (): MoveRequestForm => ({
     requestNo: '',
     status: '移動依頼',
-    destWarehouse: DEFAULT_DEST_WH_CD,
-    locationNo: '',
-    desiredDate: today(),
-    requester: getLoginUserName(),
+    destWarehouse: '',
+    desiredDate: '',
+    requester: '',
     remark: '',
 });
-
-/** ログインユーザーの表示名を取得する（依頼者の初期値） */
-const getLoginUserName = (): string => {
-    try {
-        const user = JSON.parse(sessionStorage.getItem('user') || '{}');
-        return user.nickName || user.userName || user.username || user.name || '';
-    } catch {
-        return '';
-    }
-};
 
 /** 選択値を取り出す（選択コンポーネントは選択肢オブジェクトを返すため key に正規化する） */
 const normalizeChoiceValue = (value: any): string => {
@@ -160,13 +148,6 @@ const normalizeNumber = (value: any): number => {
     return Number.isFinite(normalized) ? normalized : 0;
 };
 
-/** 今日の日付を yyyy-mm-dd で返す（移動希望日の初期値） */
-const today = (): string => {
-    const now = new Date();
-    const pad = (value: number) => String(value).padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-};
-
 /** 品目検索 API の結果を画面の行に変換する */
 const toSearchItem = (row: ApiCandidateRow): SearchItem => {
     const quantity = Number(row.qty ?? 0);
@@ -176,6 +157,7 @@ const toSearchItem = (row: ApiCandidateRow): SearchItem => {
         itemName: row.itemName || '',
         itemType: row.classificationLabel || '',
         storageLocation: row.whName || '',
+        whCd: row.whCd || '',
         palletNo: row.palletNo || '',
         quantity,
         // 引当可能数は数量から割り当て数量を差し引いて求める
@@ -189,18 +171,15 @@ const P401: React.FC = () => {
     const { request } = useApiRequest();
 
     // 基本情報（フォームの初期値）
-    const [formData, setFormData] = useState<MoveRequestForm>(createInitialForm);
+    const [formData, setFormData] = useState<MoveRequestForm>(createEmptyForm);
     // フォームを初期値で再描画するための世代番号
     const [formVersion, setFormVersion] = useState(0);
     // 品目明細（画面初期化時は空）
     const [details, setDetails] = useState<MoveRequestDetail[]>([]);
 
-    // 移動先・ロケ番・区分の選択肢
+    // 移動先・区分の選択肢
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
-    const [locationOptions, setLocationOptions] = useState<OptionItem[]>([]);
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
-    // 選択中の移動先（ロケ番の選択肢の絞り込みに使用する）
-    const [destWhCd, setDestWhCd] = useState(DEFAULT_DEST_WH_CD);
 
     // 品目検索モーダル
     const [itemModalOpen, setItemModalOpen] = useState(false);
@@ -236,31 +215,6 @@ const P401: React.FC = () => {
         fetchOptions();
     }, []);
 
-    /** 移動先に紐づくロケ番の選択肢を共通 API から取得する */
-    useEffect(() => {
-        const fetchLocations = async () => {
-            if (!destWhCd) {
-                setLocationOptions([]);
-                return;
-            }
-            try {
-                const response = await request(
-                    'get',
-                    `api/common/${destWhCd}/location/options`,
-                    {},
-                    {},
-                    false,
-                    false
-                );
-                setLocationOptions(response?.data || []);
-            } catch (error) {
-                console.error(error);
-                setLocationOptions([]);
-            }
-        };
-        fetchLocations();
-    }, [destWhCd]);
-
     /** 明細に追加済みの在庫明細ID */
     const addedInventoryIds = useMemo(
         () => details.map((detail) => detail.inventoryId),
@@ -273,10 +227,10 @@ const P401: React.FC = () => {
         return candidates.slice(start, start + SEARCH_PAGE_SIZE);
     }, [candidates, searchPage]);
 
-    /** 明細 1 行分の入力チェック結果（入力合計が引当可能数を超えていないか） */
+    /** 明細 1 行分の入力チェック結果（3つの数量の合計が保管数を超えていないか） */
     const isOverStock = useCallback((detail: MoveRequestDetail) => {
         const total = detail.useQty + detail.lostQty + detail.discardQty;
-        return total > detail.availableQty;
+        return total > detail.stockQty;
     }, []);
 
     /** 明細を削除する（列定義より先に定義する：参照時に未初期化にならないようにする） */
@@ -284,7 +238,7 @@ const P401: React.FC = () => {
         setDetails((prev) => prev.filter((detail) => detail.id !== id));
     }, []);
 
-    /** 明細の列定義（使用数・紛失／破損数・破棄数は画面内で編集できる） */
+    /** 明細の列定義（出庫数・紛失／破損数・破棄数は画面内で編集できる） */
     const detailColumnDefs = useMemo<ColDef<MoveRequestDetail>[]>(
         () => [
             {
@@ -303,7 +257,7 @@ const P401: React.FC = () => {
                 cellStyle: { justifyContent: 'flex-end' },
             },
             {
-                headerName: '使用数',
+                headerName: '出庫数',
                 field: 'useQty',
                 width: 110,
                 editable: true,
@@ -399,10 +353,25 @@ const P401: React.FC = () => {
         [request]
     );
 
+    /** 明細に追加済みの倉庫。新規は移動元（行田工場）を、その倉庫として扱う */
+    const addedWhCd = details.find((detail) => detail.whCd)?.whCd || SOURCE_WH_CD;
+
+    /** 品目検索の保管倉庫。出庫は移動元倉庫の在庫だけ追加できる */
+    const searchWarehouseOptions = useMemo(() => {
+        const current = warehouseOptions.filter((option) => option.key === addedWhCd);
+        return current.length > 0 ? current : [{ key: addedWhCd, value: addedWhCd }];
+    }, [warehouseOptions, addedWhCd]);
+
+    /** 検索倉庫は移動元に固定する。別倉庫は選べない */
+    const resolveSearchWhCd = useCallback(
+        (_preferred?: string) => addedWhCd,
+        [addedWhCd]
+    );
+
     /** 品目検索モーダルを開く */
     const handleOpenItemModal = () => {
         const condition: SearchCondition = {
-            storageLocation: SOURCE_WH_CD,
+            storageLocation: resolveSearchWhCd(SOURCE_WH_CD),
             itemTypes: [],
             itemCode: '',
             itemName: '',
@@ -421,7 +390,7 @@ const P401: React.FC = () => {
             ? values.itemTypes.map((value: any) => normalizeChoiceValue(value))
             : [];
         const condition: SearchCondition = {
-            storageLocation: normalizeChoiceValue(values?.storageLocation) || SOURCE_WH_CD,
+            storageLocation: addedWhCd || normalizeChoiceValue(values?.storageLocation) || resolveSearchWhCd(SOURCE_WH_CD),
             itemTypes,
             itemCode: values?.itemCode || '',
             itemName: values?.itemName || '',
@@ -432,7 +401,7 @@ const P401: React.FC = () => {
     /** 検索条件をクリアする */
     const handleSearchClear = () => {
         const condition: SearchCondition = {
-            storageLocation: SOURCE_WH_CD,
+            storageLocation: resolveSearchWhCd(SOURCE_WH_CD),
             itemTypes: [],
             itemCode: '',
             itemName: '',
@@ -448,6 +417,11 @@ const P401: React.FC = () => {
             notify('notify.transfer.already_added', { type: 'warning' });
             return;
         }
+        // 追加済みの倉庫と違う在庫は、同じ移動依頼に載せない
+        if (addedWhCd && item.whCd && item.whCd !== addedWhCd) {
+            notify('notify.transfer.other_warehouse', { type: 'warning' });
+            return;
+        }
         setDetails((prev) => [
             ...prev,
             {
@@ -457,21 +431,27 @@ const P401: React.FC = () => {
                 itemName: item.itemName,
                 stockQty: item.quantity,
                 availableQty: item.availableQty,
-                useQty: 0,
+                // 検索画面の数量を、前画面の出庫数にする
+                useQty: item.quantity,
                 lostQty: 0,
                 discardQty: 0,
                 palletNo: item.palletNo,
+                whCd: item.whCd,
             },
         ]);
     };
 
-    /** 入力を初期状態に戻す */
-    const handleClear = () => {
-        setFormData(createInitialForm());
-        setDestWhCd(DEFAULT_DEST_WH_CD);
+    /** 基本情報と明細を空にする。クリアと登録成功で共通に使う */
+    const resetEntry = () => {
+        setFormData(createEmptyForm());
         setFormVersion((version) => version + 1);
         setDetails([]);
-        notify('notify.common.input_cleared', { type: 'info' });
+    };
+
+    /** 入力を空にする */
+    const handleClear = () => {
+        resetEntry();
+        notify('notify.common.input_cleared', { type: 'warning' });
     };
 
     /** 前画面（移動依頼一覧）へ戻る */
@@ -480,13 +460,8 @@ const P401: React.FC = () => {
     /** 移動依頼を登録する */
     const handleSubmit = async (values: any) => {
         const destWarehouse = normalizeChoiceValue(values?.destWarehouse);
-        const destLocation = normalizeChoiceValue(values?.locationNo);
         if (!destWarehouse) {
             notify('notify.transfer.select_destination', { type: 'warning' });
-            return;
-        }
-        if (!destLocation) {
-            notify('notify.common.select_location', { type: 'warning' });
             return;
         }
         if (details.length === 0) {
@@ -498,17 +473,13 @@ const P401: React.FC = () => {
             return;
         }
         if (details.some(isOverStock)) {
-            notify(
-                'notify.transfer.qty_over_available',
-                { type: 'warning' }
-            );
+            notify('notify.transfer.move_qty_over_stock', { type: 'warning' });
             return;
         }
 
         const payload = {
-            sourceWhCd: SOURCE_WH_CD,
+            sourceWhCd: addedWhCd || SOURCE_WH_CD,
             destWhCd: destWarehouse,
-            destLocCd: destLocation,
             desiredDate: values?.desiredDate || '',
             requester: values?.requester || '',
             memo: values?.remark || '',
@@ -527,11 +498,8 @@ const P401: React.FC = () => {
             const response = await request('post', 'api/transfer/request', payload, {}, true, false);
             if (response?.code >= 200 && response?.code < 300) {
                 const requestNo = response?.data || '';
-                // 登録後は基本情報を初期状態に戻す
-                setFormData(createInitialForm());
-                setDestWhCd(DEFAULT_DEST_WH_CD);
-                setFormVersion((version) => version + 1);
-                setDetails([]);
+                // 登録後は基本情報と明細を空にする
+                resetEntry();
                 notify('notify.transfer.registered', { type: 'success', messageArgs: { requestNo } });
             } else {
                 notify(response?.message || 'notify.transfer.register_failed', { type: 'error' });
@@ -542,13 +510,13 @@ const P401: React.FC = () => {
         }
     };
 
-    /** 明細の合計数量（使用数＋紛失／破損数＋破棄数） */
+    /** 明細の合計数量（出庫数＋紛失／破損数＋破棄数） */
     const totalMoveQty = details.reduce(
         (sum, detail) => sum + detail.useQty + detail.lostQty + detail.discardQty,
         0
     );
 
-    /** 引当可能数を超えて入力されている明細 */
+    /** 保管数を超えて入力されている明細 */
     const overStockRows = details.filter(isOverStock);
 
     // 品目検索結果の列定義（追加のみ。検索結果側は編集しない）
@@ -606,42 +574,12 @@ const P401: React.FC = () => {
                             label="移動状況"
                             readOnly
                         />
-                        <div
-                            style={{
-                                display: 'grid',
-                                gridTemplateColumns: '150px minmax(0, 1fr) minmax(0, 1fr)',
-                                columnGap: '0.75rem',
-                                alignItems: 'center',
-                                width: '100%',
-                                minWidth: 0,
-                            }}
-                        >
-                            <FormInput
-                                type={'filter-select'}
-                                source="destWarehouse"
-                                label="移動先"
-                                choices={warehouseOptions}
-                                onChange={(value) => setDestWhCd(normalizeChoiceValue(value))}
-                                sx={{
-                                    display: 'contents',
-                                    label: { width: '150px', flexShrink: 0 },
-                                    input: { width: '100%', minWidth: 0 },
-                                }}
-                            />
-                            <FormInput
-                                type={'filter-select'}
-                                source="locationNo"
-                                label={false}
-                                choices={locationOptions}
-                                sx={{
-                                    width: '100%',
-                                    minWidth: 0,
-                                    flex: 'none',
-                                    marginTop: 0,
-                                    input: { width: '100%', minWidth: 0 },
-                                }}
-                            />
-                        </div>
+                        <FormInput
+                            type={'filter-select'}
+                            source="destWarehouse"
+                            label="移動先"
+                            choices={warehouseOptions}
+                        />
                         <FormInput
                             type={'input-date'}
                             source="desiredDate"
@@ -704,12 +642,12 @@ const P401: React.FC = () => {
                             />
                         </div>
                         <Typography variant={'body2'} sx={{ fontSize: 12, color: '#666666', mt: 1 }}>
-                            使用数・紛失／破損数・破棄数は入力欄に直接入力できます。
+                            出庫数・紛失／破損数・破棄数は入力欄に直接入力できます。
                             合計 {totalMoveQty} 個
                         </Typography>
                         {overStockRows.length > 0 && (
                             <Typography variant={'body2'} sx={{ fontSize: 12, color: '#c62828', mt: 0.5 }}>
-                                入力合計が引当可能数を超えている明細が {overStockRows.length} 件あります。数量を確認してください。
+                                出庫数・紛失／破損数・破棄数の合計が保管数を超えている明細が {overStockRows.length} 件あります。数量を確認してください。
                             </Typography>
                         )}
                     </>
@@ -753,7 +691,7 @@ const P401: React.FC = () => {
                         onSubmit={handleSearch}
                         toolbar={false}
                         defaultValues={{
-                            storageLocation: SOURCE_WH_CD,
+                            storageLocation: resolveSearchWhCd(SOURCE_WH_CD),
                             itemTypes: [],
                             itemCode: '',
                             itemName: '',
@@ -764,7 +702,8 @@ const P401: React.FC = () => {
                                 type={'filter-select'}
                                 source="storageLocation"
                                 label="保管倉庫"
-                                choices={warehouseOptions}
+                                choices={searchWarehouseOptions}
+                                disabled
                             />
                             <FormInput
                                 type={'multiple-choice'}

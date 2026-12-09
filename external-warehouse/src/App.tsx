@@ -90,7 +90,36 @@ const i18nProvider = polyglotI18nProvider(() => ({ ...japaneseMessages, notify: 
 const store = localStorageStore(undefined, 'ECommerce');
 
 const theme = createTheme({
+  palette: {
+    // 通知は成功=緑、エラー=赤、警告=橙
+    success: { main: '#2e7d32', contrastText: '#ffffff' },
+    error: { main: '#d32f2f', contrastText: '#ffffff' },
+    warning: { main: '#f57c00', contrastText: '#ffffff' },
+  },
   components: {
+    // info は Snackbar の既定色（黒）になるため、未指定時も橙にする
+    RaNotification: {
+      styleOverrides: {
+        root: {
+          '& .MuiSnackbarContent-root': {
+            backgroundColor: '#f57c00',
+            color: '#ffffff',
+          },
+          '& .MuiSnackbarContent-root.RaNotification-success': {
+            backgroundColor: '#2e7d32',
+            color: '#ffffff',
+          },
+          '& .MuiSnackbarContent-root.RaNotification-error': {
+            backgroundColor: '#d32f2f',
+            color: '#ffffff',
+          },
+          '& .MuiSnackbarContent-root.RaNotification-warning': {
+            backgroundColor: '#f57c00',
+            color: '#ffffff',
+          },
+        },
+      },
+    },
     MuiCssBaseline: {
       styleOverrides: {
         // ウィンドウいっぱいにする。100dvh だと下端に余白が残り、スクロールバーも届かない。

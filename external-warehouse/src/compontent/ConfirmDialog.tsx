@@ -50,6 +50,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         title={title || '確認'}
         onClose={onCancel}
         maxWidth="xs"
+        compact
         backdropClose={false}
         actions={[
             {
@@ -68,10 +69,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             },
         ]}
     >
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: '14px', padding: '8px 4px' }}>
-            <WarningAmber sx={{ color: '#f0a400', fontSize: 40, flexShrink: 0 }} />
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: '14px', padding: '4px 4px 8px' }}>
+            <WarningAmber sx={{ color: '#f0a400', fontSize: 28, flexShrink: 0, marginTop: '2px' }} />
             <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontSize: '16px', fontWeight: 600, color: '#333333', lineHeight: 1.7 }}>
+                <Typography sx={{ fontSize: '16px', fontWeight: 600, color: '#333333', lineHeight: 1.5 }}>
                     {message}
                 </Typography>
                 {description ? (

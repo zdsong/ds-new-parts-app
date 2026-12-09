@@ -33,6 +33,7 @@ interface PalletRow {
 /** 移動履歴の 1 行 */
 interface HistoryRow {
     id: string;
+    orderType: string;
     status: string;
     warehouse: string;
     quantity: number | string | null;
@@ -177,6 +178,7 @@ const P502: React.FC = () => {
 
     const historyColumnDefs = useMemo<ColDef<HistoryRow>[]>(
         () => [
+            { headerName: '注文タイプ', field: 'orderType', width: 140 },
             { headerName: 'ステータス', field: 'status', width: 120 },
             { headerName: '保管場所', field: 'warehouse', width: 120 },
             {

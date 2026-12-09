@@ -151,7 +151,7 @@ const formatQuantity = (value: number): string => {
  * パレットは在庫情報詳細にあるものだけ表示する。
  * 読み取ったロケ番は、ロケーションマスタに存在し、パレットの倉庫に属し、在庫ロケと違うときだけ表示する。
  * 読取ボタンはカメラ、テキストの Enter はテスト用。
- * 倉庫内移動の登録APIはまだ無いため、確定は画面上の入力確認だけを行う。
+ * 確定で在庫とパレットのロケを移動先へ変え、在庫履歴（庫内移動）を登録する。
  */
 const SP701: React.FC = () => {
     const notify = useNotify();
@@ -176,6 +176,7 @@ const SP701: React.FC = () => {
     const [palletNoInput, setPalletNoInput] = useState('');
     const [locationInput, setLocationInput] = useState('');
     const [locationCode, setLocationCode] = useState('');
+    const [processing, setProcessing] = useState(false);
 
     /** 入力欄で Enter を押したときは、読取と同じ照合にする */
     const submitOnEnter = (event: React.KeyboardEvent<HTMLInputElement>, action: () => void) => {
@@ -528,24 +529,45 @@ const SP701: React.FC = () => {
     };
 
     /**
-     * パレットと先ロケが揃っていることを確認する。
-     * 倉庫内移動の登録APIは未接続のため、画面の入力をクリアするだけとする。
+     * パレットと先ロケが揃っていることを確認し、倉庫内移動を登録する。
      */
-    const handleConfirm = () => {
+    const handleConfirm = async () => {
+        if (processing) return;
         if (!form.palletNo) {
-            notify('パレット番号を読み取ってください。', { type: 'warning' });
+            notify('notify.pallet.scan_pallet_first', { type: 'warning' });
             return;
         }
         if (!locationCode) {
-            notify('先ロケーションを読み取ってください。', { type: 'warning' });
+            notify('notify.pallet.enter_location', { type: 'warning' });
             return;
         }
-        setForm(EMPTY_FORM);
-        setLocationCode('');
-        notify('確定しました。', { type: 'success' });
+        setProcessing(true);
+        try {
+            const result = await request(
+                'post',
+                'api/inventory/pallet/move',
+                {
+                    palletNo: form.palletNo,
+                    locCd: locationCode,
+                },
+                {},
+                true,
+                false
+            );
+            if (!result || result.code !== 200) {
+                return;
+            }
+            setForm(EMPTY_FORM);
+            setPalletNoInput('');
+            setLocationInput('');
+            setLocationCode('');
+            notify('notify.pallet.internal_moved', { type: 'success' });
+        } finally {
+            setProcessing(false);
+        }
     };
 
-    const canConfirm = Boolean(form.palletNo && locationCode);
+    const canConfirm = Boolean(form.palletNo && locationCode) && !processing;
 
     return (
         <Box sx={spSx.page}>
