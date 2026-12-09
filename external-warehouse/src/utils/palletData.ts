@@ -15,6 +15,10 @@ export interface PalletDetailItem {
     id: string;
     /** 支番 */
     palletSubNo: string;
+    /** 支番の庫区 */
+    zoneCd: string;
+    /** 支番のロケ番 */
+    locCd: string;
     itemCode: string;
     itemName: string;
     storageCapacity: string;
@@ -106,6 +110,10 @@ export interface OptionItem {
 export interface ApiPalletDetail {
     id?: string;
     palletSubNo?: string;
+    /** 支番の庫区 */
+    zoneCd?: string;
+    /** 支番のロケ番 */
+    locCd?: string;
     itemCode: string;
     itemName?: string;
     storageQty?: number;
@@ -180,6 +188,8 @@ export const createDetailFromItem = (item: ItemMaster): PalletDetailItem => {
     return {
         id: `${item.itemCode}-${Date.now()}`,
         palletSubNo: '',
+        zoneCd: '',
+        locCd: '',
         itemCode: item.itemCode,
         itemName: item.itemName,
         storageCapacity: '',
@@ -232,6 +242,8 @@ export const toApiDetail = (detail: PalletDetailItem) => ({
 export const fromApiDetail = (detail: ApiPalletDetail, index: number): PalletDetailItem => ({
     id: detail.id || `${detail.itemCode}-${index}`,
     palletSubNo: detail.palletSubNo || '',
+    zoneCd: detail.zoneCd || '',
+    locCd: detail.locCd || '',
     itemCode: detail.itemCode,
     itemName: detail.itemName || '',
     storageCapacity:
@@ -263,11 +275,12 @@ export const fromApiPallet = (pallet: ApiPallet): {
 } => {
     const details = (pallet.details || []).map(fromApiDetail);
     const firstDetail = details[0];
+    const locationNo = details.find((detail) => detail.locCd)?.locCd || pallet.locCd || '';
     const form: PalletFormData = {
         palletNo: pallet.palletNo || '',
         category: pallet.classification || '',
         storageLocation: pallet.whCd || '',
-        locationNo: pallet.locCd || '',
+        locationNo,
         remark: firstDetail?.memo1 || '',
         memo2: firstDetail?.memo2 || '',
         sysMemo: firstDetail?.sysMemo || '',
@@ -281,7 +294,7 @@ export const fromApiPallet = (pallet: ApiPallet): {
         category: pallet.classification || '',
         storageLocation: pallet.whCd || '',
         storageLocationName: pallet.whNm || '',
-        locationNo: pallet.locCd || '',
+        locationNo,
         inboundDate: details.find((detail) => detail.inboundDate)?.inboundDate || '',
         remark: firstDetail?.memo1 || '',
         firstOfSeasonFlg: firstDetail?.firstOfSeasonFlg || '0',
