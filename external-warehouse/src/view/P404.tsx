@@ -65,6 +65,8 @@ interface DetailRow {
     /** 破棄数 */
     discardQty: number;
     palletNo: string;
+    /** 支番のバーコード */
+    barcode: string;
     /** 登録済み明細の明細番号。画面で追加した行は未採番 */
     detailNo?: number;
     /** 排他用バージョン。登録済み明細だけ持つ */
@@ -80,6 +82,8 @@ interface SearchItem {
     itemType: string;
     storageLocation: string;
     palletNo: string;
+    /** 支番のバーコード */
+    barcode: string;
     /** 在庫のある倉庫コード */
     whCd: string;
     quantity: number;
@@ -100,6 +104,7 @@ interface ApiDetailLine {
     lostDamagedQty?: number | string;
     disposalQty?: number | string;
     palletNo?: string;
+    barcode?: string;
     version?: number;
 }
 
@@ -126,6 +131,7 @@ interface ApiCandidateRow {
     whCd?: string;
     whName?: string;
     palletNo?: string;
+    barcode?: string;
     qty?: number | string;
 }
 
@@ -176,6 +182,7 @@ const toDetailRows = (lines: ApiDetailLine[] = []): DetailRow[] =>
         lostQty: Number(line.lostDamagedQty ?? 0),
         discardQty: Number(line.disposalQty ?? 0),
         palletNo: line.palletNo || '',
+        barcode: line.barcode || '',
         version: line.version,
     }));
 
@@ -188,6 +195,7 @@ const toSearchItem = (row: ApiCandidateRow): SearchItem => ({
     storageLocation: row.whName || '',
     whCd: row.whCd || '',
     palletNo: row.palletNo || '',
+    barcode: row.barcode || '',
     quantity: Number(row.qty ?? 0),
 });
 
@@ -535,6 +543,7 @@ const P404: React.FC = () => {
                 lostQty: 0,
                 discardQty: 0,
                 palletNo: item.palletNo,
+                barcode: item.barcode,
             },
         ]);
     };
@@ -625,6 +634,7 @@ const P404: React.FC = () => {
                         lostDamagedQty: detail.lostQty,
                         disposalQty: detail.discardQty,
                         palletNo: detail.palletNo,
+                        barcode: detail.barcode,
                         version: detail.version ?? null,
                     })),
                 },

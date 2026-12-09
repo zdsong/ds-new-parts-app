@@ -5,6 +5,7 @@ import type { DecodeHintType, MultiFormatReader } from '@zxing/library';
 
 import useApiRequest from '../adapters/apiUtil';
 import { spSquareInputStyle, spSquareReadonlyStyle, spSx } from '../styles/spSx';
+import { formatIssuedPalletNo } from '../utils/palletData';
 import type { ApiPallet, OptionItem } from '../utils/palletData';
 
 /** 読み取りライブラリ（ZXing）のモジュール型 */
@@ -115,6 +116,8 @@ const actionButtonStyle: React.CSSProperties = {
 /** パレット読取で画面に出す内容 */
 interface InboundForm {
     palletNo: string;
+    /** 入庫する支番。同じパレットの他の支番は入庫しない */
+    palletSubNo: string;
     itemCode: string;
     itemName: string;
     categoryLabel: string;
@@ -132,6 +135,7 @@ interface InboundForm {
 
 const EMPTY_FORM: InboundForm = {
     palletNo: '',
+    palletSubNo: '',
     itemCode: '',
     itemName: '',
     categoryLabel: '',
@@ -257,10 +261,11 @@ const SP401: React.FC = () => {
                 return;
             }
             const details = pallet.details || [];
-            // 明細がすべて作成のときだけ入庫できる
-            const creatable = details.length > 0 && details.every((detail) => detail.palletStatus === 'create');
-            if (!creatable) {
-                const statusCode = details.find((detail) => detail.palletStatus !== 'create')?.palletStatus || '';
+            const matchedByBarcode = details.find((line) => line.barcode && line.barcode === trimmed);
+            const detail = matchedByBarcode || details[0];
+            // 画面に出る支番が作成のときだけ入庫できる。他の支番が済んでいても、この支番は入庫できる
+            if (!detail || detail.palletStatus !== 'create') {
+                const statusCode = detail?.palletStatus || '';
                 const statusLabel =
                     palletStatusRef.current.find((option) => option.key === statusCode)?.value
                     || statusCode;
@@ -270,7 +275,6 @@ const SP401: React.FC = () => {
                 });
                 return;
             }
-            const detail = details[0];
             const categoryLabel =
                 classificationRef.current.find((option) => option.key === pallet.classification)?.value
                 || (pallet.classification === '1' ? '製品' : pallet.classification === '3' ? '部品' : pallet.classification || '');
@@ -278,20 +282,25 @@ const SP401: React.FC = () => {
                 pallet.whNm
                 || warehouseRef.current.find((option) => option.key === pallet.whCd)?.value
                 || '';
-            const resolvedNo = pallet.palletNo || trimmed;
-            setPalletNoInput(resolvedNo);
+            const headerNo = pallet.palletNo || trimmed;
+            // バーコードを読んだときは、その支番の全パレット番号（パレット番号-支番）を表示する
+            const displayNo = matchedByBarcode
+                ? formatIssuedPalletNo(headerNo, matchedByBarcode.palletSubNo || '')
+                : headerNo;
+            setPalletNoInput(displayNo);
             setForm({
-                palletNo: resolvedNo,
+                palletNo: headerNo,
+                palletSubNo: detail.palletSubNo || '',
                 itemCode: detail?.itemCode || '',
                 itemName: detail?.itemName || '',
                 categoryLabel,
                 quantity: Number(detail?.storageQty ?? 0),
                 operatorName: pallet.assigneeNm || pallet.assigneeBy || '',
-                systemRemark: pallet.sysMemo || '',
+                systemRemark: detail?.sysMemo || '',
                 warehouseName,
-                memo1: pallet.memo1 || '',
-                memo2: pallet.memo2 || '',
-                firstOfSeason: pallet.firstOfSeasonFlg === '1',
+                memo1: detail?.memo1 || '',
+                memo2: detail?.memo2 || '',
+                firstOfSeason: detail?.firstOfSeasonFlg === '1',
                 destinationWhCd: pallet.whCd || '',
             });
             setLocationCode('');
@@ -552,6 +561,7 @@ const SP401: React.FC = () => {
                 'api/pallet/inbound',
                 {
                     palletNo: form.palletNo,
+                    palletSubNo: form.palletSubNo,
                     locCd: locationCode,
                 },
                 {},

@@ -245,7 +245,12 @@ const SP501: React.FC = () => {
                 }
                 return;
             }
-            setCurrent(toOutboundItem(result.data as Record<string, unknown>));
+            const item = toOutboundItem(result.data as Record<string, unknown>);
+            setCurrent(item);
+            // バーコードを読んだときも、照合欄はパレット全番号（パレット番号-支番）を表示する
+            if (item.palletNo) {
+                setPalletNoInput(item.palletNo);
+            }
         } catch (error) {
             console.error(error);
             setCurrent(null);

@@ -262,9 +262,12 @@ const SP701: React.FC = () => {
                 warehouseRef.current.find((option) => option.key === stock.whCd)?.value
                 || stock.whCd
                 || '';
+            const fullNo = stock.palletNo || trimmed;
+            // バーコードを読んだときも、入力欄と表示欄はパレット全番号にする
+            setPalletNoInput(fullNo);
             setForm({
                 sourceLocation: stock.locCd || '',
-                palletNo: stock.palletNo || trimmed,
+                palletNo: fullNo,
                 itemCode: stock.itemCode || '',
                 itemName: stock.itemName || '',
                 categoryLabel,

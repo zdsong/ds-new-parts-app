@@ -6,8 +6,8 @@
  *  ・②仕掛品… 見出しが黒地・白文字
  * 上記以外のレイアウトは共通で、区分によって見出しの配色だけが変わる。
  *
- * 帳票は「パレット番号 1 件 = A4 縦 1 枚」で出力する（積載明細が複数あっても 1 枚にまとめる）。
- * 明細が複数ある場合は、品番・品名・備考２を改行で並べ、数量は合計を印字する。
+ * 帳票は支番 1 件につき A4 縦 1 枚。パレット番号は「パレット番号-支番」、
+ * バーコードは明細の barcode（13桁）だけを描く。
  * ブラウザの印刷ダイアログをそのまま使うため、画面に表示しない iframe に
  * HTML を書き出して印刷する（別ウィンドウを開くと、印刷プレビュー以外に用紙が見えてしまう）。
  *
@@ -35,9 +35,8 @@ export interface PalletNumberSheetLabel {
     /** 備考２（積載明細が複数ある場合は改行区切り） */
     remark2?: string;
     /**
-     * バーコードに変換する値。
-     * 13桁のJANコードを指定した場合はEAN-13、それ以外はCODE128で描画する。
-     * 未指定の場合はパレット番号をCODE128で描画する。
+     * バーコードに変換する値。明細の barcode（13桁）を渡す。
+     * チェックディジットが合う13桁は EAN-13、それ以外は CODE128 で描く。
      */
     barcodeValue?: string;
 }
@@ -251,7 +250,8 @@ export const buildBarcodeSvg = (value: string): string => {
 const buildLabelHtml = (label: PalletNumberSheetLabel): string => {
     const categoryLabel = CATEGORY_LABELS[label.category] ?? '';
     const headClass = label.category === '2' || label.category === '3' ? 'ps-head ps-head--work' : 'ps-head ps-head--product';
-    const barcodeValue = label.barcodeValue || label.palletNo || '';
+    // バーコードは明細の barcode だけ。パレット番号（支番付き）にはしない
+    const barcodeValue = label.barcodeValue || '';
     const quantity =
         label.quantity === undefined || label.quantity === null || label.quantity === ''
             ? ''

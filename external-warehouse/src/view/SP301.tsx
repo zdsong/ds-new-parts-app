@@ -6,7 +6,13 @@ import FormInput from '../compontent/FormInput';
 import SpQuantityInput from '../compontent/SpQuantityInput';
 import useApiRequest from '../adapters/apiUtil';
 import { spFormInputSx, spSquareReadonlyStyle, spSx } from '../styles/spSx';
-import { createDetailFromItem, normalizeChoiceValue, printPalletLabels } from '../utils/palletData';
+import {
+    createDetailFromItem,
+    formatIssuedPalletNo,
+    formatPalletSubNo,
+    normalizeChoiceValue,
+    printPalletLabels,
+} from '../utils/palletData';
 import type { ItemMaster, OptionItem, PalletDetailItem } from '../utils/palletData';
 
 /**
@@ -30,6 +36,7 @@ interface Sp303State {
         systemRemark?: string;
         firstArticle?: boolean;
         quantity?: number;
+        issuedCategory?: string;
     };
 }
 
@@ -121,6 +128,10 @@ const SP301: React.FC = () => {
     const [systemRemark, setSystemRemark] = useState(state.pallet?.systemRemark || '');
     const [warehouseCode, setWarehouseCode] = useState(state.pallet?.storageLocation || '');
     const [palletNo, setPalletNo] = useState(state.pallet?.palletNo || '');
+    // いま確定した支番。確認画面と印刷はこれだけを対象にする
+    const [palletSubNo, setPalletSubNo] = useState('');
+    // 最初に発番した区分。続けて発番する品目も同じ区分にする
+    const [issuedCategory, setIssuedCategory] = useState(state.pallet?.issuedCategory || '');
     const [memo1, setMemo1] = useState(state.pallet?.remark || '');
     const [memo2, setMemo2] = useState(state.pallet?.memo2 || '');
     const [detail, setDetail] = useState<PalletDetailItem | undefined>(returnedDetail);
@@ -175,6 +186,11 @@ const SP301: React.FC = () => {
             nextQuantity && nextQuantity > 0 ? nextQuantity : quantity > 0 ? quantity : next.quantity;
         next.quantity = resolved;
         const category = item.itemCategory || item.prhnmx || '';
+        // 続けて発番中は、最初の区分と違う品目は載せない
+        if (palletNo && issuedCategory && category && String(category) !== issuedCategory) {
+            notify('同じ区分の品目だけ追加できます', { type: 'warning' });
+            return;
+        }
         setDetail(next);
         setItemCode(next.itemCode);
         setItemName(next.itemName);
@@ -215,9 +231,12 @@ const SP301: React.FC = () => {
 
     /** 品目検索へ進む。戻ったときに入力途中の内容を残す */
     const handleSearchItem = () => {
+        // 続けて発番のときは、いまの区分で品目を絞り、区分は変更できない
+        const selectedCategory = (palletNo ? issuedCategory || itemCategory : itemCategory) || '1';
         navigate('/SP302', {
             state: {
-                category: itemCategory || '1',
+                category: selectedCategory,
+                categoryLocked: Boolean(palletNo),
                 details: detail ? [{ ...detail, quantity: quantity > 0 ? quantity : detail.quantity }] : [],
                 returnTo: '/SP301',
                 pallet: {
@@ -229,6 +248,7 @@ const SP301: React.FC = () => {
                     systemRemark,
                     firstArticle,
                     quantity,
+                    issuedCategory: issuedCategory || itemCategory,
                 },
             },
         });
@@ -249,6 +269,8 @@ const SP301: React.FC = () => {
         setSystemRemark('');
         setWarehouseCode('');
         setPalletNo('');
+        setPalletSubNo('');
+        setIssuedCategory('');
         setMemo1('');
         setMemo2('');
         setFormKey((key) => key + 1);
@@ -261,9 +283,21 @@ const SP301: React.FC = () => {
         setPrinting(true);
         try {
             // 印刷済みにする。在庫情報詳細と在庫履歴は登録しない
-            const marked = await request('put', `api/pallet/${palletNo}/printed`, {}, {}, false, false);
+            // 印刷済みにするのは、いま画面に出ている支番だけ
+            const marked = await request(
+                'put',
+                `api/pallet/${palletNo}/printed`,
+                {},
+                { palletSubNo: formatPalletSubNo(palletSubNo) },
+                false,
+                false
+            );
             if (marked?.code !== 200) {
                 notify(marked?.message || 'notify.pallet.print_flag_failed', { type: 'error' });
+                return;
+            }
+            if (!detail.barcode) {
+                notify('バーコードが取得できません', { type: 'warning' });
                 return;
             }
             const count = printPalletLabels([
@@ -272,7 +306,17 @@ const SP301: React.FC = () => {
                     category: itemCategory,
                     storageLocation: warehouseCode,
                     storageLocationName: warehouseLabel,
-                    details: [{ ...detail, quantity, remark: systemRemark }],
+                    details: [{
+                        ...detail,
+                        quantity,
+                        remark: systemRemark,
+                        sysMemo: systemRemark,
+                        memo1,
+                        memo2,
+                        firstOfSeasonFlg: firstArticle ? '1' : '0',
+                        palletSubNo: formatPalletSubNo(palletSubNo || detail.palletSubNo),
+                        barcode: detail.barcode,
+                    }],
                 },
             ]);
             if (count === 0) {
@@ -305,6 +349,11 @@ const SP301: React.FC = () => {
             notify('品目区分が取得できません', { type: 'warning' });
             return;
         }
+        // 続けて発番するときは、最初の区分と違う品目は同じパレットに載せない
+        if (palletNo && issuedCategory && itemCategory !== issuedCategory) {
+            notify('同じ区分の品目だけ追加できます', { type: 'warning' });
+            return;
+        }
 
         const line: PalletDetailItem = {
             ...detail,
@@ -317,29 +366,77 @@ const SP301: React.FC = () => {
 
         setSubmitting(true);
         try {
+            // すでにパレット番号があるときは採番せず、次の支番だけ追加する
+            if (palletNo) {
+                const appended = await request(
+                    'post',
+                    `api/pallet/${encodeURIComponent(palletNo)}/detail`,
+                    {
+                        details: [
+                            {
+                                itemCode: line.itemCode,
+                                itemName: line.itemName,
+                                storageQty: line.quantity,
+                                palletStatus: 'create',
+                                firstOfSeasonFlg: firstArticle ? '1' : '0',
+                                sysMemo: systemRemark || null,
+                                memo1: memo1 || null,
+                                memo2: memo2 || null,
+                            },
+                        ],
+                    },
+                    {},
+                    // 確定中は画面を覆い、ほかの操作を受け付けない
+                    true,
+                    false
+                );
+                if (appended?.code !== 200) {
+                    notify(appended?.message || 'notify.pallet.issue_failed', { type: 'error' });
+                    return;
+                }
+                const subNo = String(appended?.palletSubNo || '');
+                setPalletSubNo(subNo);
+                setDetail({
+                    ...line,
+                    palletSubNo: subNo,
+                    barcode: String(appended?.barcode || ''),
+                    firstOfSeasonFlg: firstArticle ? '1' : '0',
+                    sysMemo: systemRemark,
+                    memo1,
+                    memo2,
+                });
+                setConfirmed(true);
+                notify('notify.pallet.issued', {
+                    type: 'success',
+                    messageArgs: { palletNo: formatIssuedPalletNo(palletNo, subNo) },
+                });
+                return;
+            }
+
             const result = await request(
                 'post',
                 'api/pallet',
                 {
                     classification: itemCategory,
                     whCd: warehouseCode,
-                    // 初物フラグとシステム備考は bss_gr_pallet の列へ保存する
-                    firstOfSeasonFlg: firstArticle ? '1' : '0',
-                    sysMemo: systemRemark || null,
-                    memo1,
-                    memo2,
                     // ロケ番は発番画面に無いので送らない。担当者はサーバがログインユーザーを入れる
+                    // 初物フラグと備考は支番の明細へ保存する
                     details: [
                         {
                             itemCode: line.itemCode,
                             itemName: line.itemName,
                             storageQty: line.quantity,
                             palletStatus: 'create',
+                            firstOfSeasonFlg: firstArticle ? '1' : '0',
+                            sysMemo: systemRemark || null,
+                            memo1: memo1 || null,
+                            memo2: memo2 || null,
                         },
                     ],
                 },
                 {},
-                false,
+                // 確定中は画面を覆い、ほかの操作を受け付けない
+                true,
                 false
             );
             if (result?.code !== 200) {
@@ -347,16 +444,51 @@ const SP301: React.FC = () => {
                 return;
             }
             const issued = String(result?.palletNo || result?.data || '');
+            const subNo = String(result?.palletSubNo || '01');
             setPalletNo(issued);
-            setDetail(line);
+            setPalletSubNo(subNo);
+            setIssuedCategory(itemCategory);
+            setDetail({
+                ...line,
+                palletSubNo: subNo,
+                barcode: String(result?.barcode || ''),
+                firstOfSeasonFlg: firstArticle ? '1' : '0',
+                sysMemo: systemRemark,
+                memo1,
+                memo2,
+            });
             setConfirmed(true);
-            notify('notify.pallet.issued', { type: 'success', messageArgs: { palletNo: issued } });
+            notify('notify.pallet.issued', {
+                type: 'success',
+                messageArgs: { palletNo: formatIssuedPalletNo(issued, subNo) },
+            });
         } catch (error) {
             console.error(error);
         } finally {
             setSubmitting(false);
         }
     };
+
+    /** 同じパレット番号のまま、次の支番を発番する入力に戻る */
+    const handleContinue = () => {
+        setConfirmed(false);
+        setItemCode('');
+        setItemName('');
+        setQuantity(0);
+        setDetail(undefined);
+        setPalletSubNo('');
+        // 移動先倉庫と区分はそのまま。初物フラグと備考は入れ直す
+        if (issuedCategory) {
+            setItemCategory(issuedCategory);
+        }
+        setFirstArticle(false);
+        setSystemRemark('');
+        setMemo1('');
+        setMemo2('');
+        setFormKey((key) => key + 1);
+    };
+
+    const issuedLabel = palletNo ? formatIssuedPalletNo(palletNo, palletSubNo || '01') : '';
 
     return (
         <Box sx={spSx.page}>
@@ -415,7 +547,11 @@ const SP301: React.FC = () => {
                             パレット番号
                             <span style={{ ...noteStyle, color: '#e00000', fontWeight: 700 }}>※自動採番</span>
                         </div>
-                        <input style={issuedBoxStyle} value={palletNo} disabled readOnly />
+                        <input style={issuedBoxStyle} value={issuedLabel} disabled readOnly />
+                    </div>
+                    <div style={spSx.field}>
+                        <span style={spSx.fieldLabel}>バーコード</span>
+                        <input style={issuedBoxStyle} value={detail?.barcode || ''} disabled readOnly />
                     </div>
                     <div style={spSx.field}>
                         <span style={spSx.fieldLabel}>備考1</span>
@@ -429,6 +565,17 @@ const SP301: React.FC = () => {
                         <Box component="button" type="button" sx={spSx.backButton} onClick={clearEntry}>
                             戻る
                         </Box>
+                        <button
+                            type="button"
+                            style={{
+                                ...spSx.secondaryButton,
+                                flex: '0 0 auto',
+                                width: 'clamp(120px, 45%, 170px)',
+                            }}
+                            onClick={handleContinue}
+                        >
+                            続けて発番
+                        </button>
                         <button
                             type="button"
                             style={{
@@ -563,6 +710,7 @@ const SP301: React.FC = () => {
                             structure="top-bottom"
                             sx={spFormInputSx}
                             choices={warehouseOptions}
+                            disabled={Boolean(palletNo)}
                             onChange={(value) => setWarehouseCode(normalizeChoiceValue(value))}
                         />
                         <FormInput

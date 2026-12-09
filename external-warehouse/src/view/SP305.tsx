@@ -7,6 +7,7 @@ import SpQuantityInput from '../compontent/SpQuantityInput';
 import useApiRequest from '../adapters/apiUtil';
 import { spFormInputSx, spSx } from '../styles/spSx';
 import {
+    formatPalletSubNo,
     fromApiPallet,
     hasNonPositiveQuantity,
     normalizeChoiceValue,
@@ -33,7 +34,7 @@ import type {
  *   （PUT /api/pallet/{palletNo}/printed）を行う。
  *   ダイアログ表示中に画面を描き換えると、端末によってはダイアログが閉じ、直接印刷される。
  *   印刷では在庫情報詳細と在庫履歴は登録しない。
- *   印刷済み（printed_flg=1）の場合は、印刷以外の操作（更新・削除など）をできないようにする。
+ *   印刷済みは明細の支番ごとに判断する。印刷済みの支番は変更せず、未印刷の支番は変更できる。
  *   パレット状態は変更できない。明細の追加・明細ごとの削除もしない。
  */
 interface Sp305State {
@@ -93,10 +94,8 @@ const SP305: React.FC = () => {
     const [version, setVersion] = useState<number | null>(null);
     // 更新処理中フラグ（更新ボタン・番号表印刷の二重起動を防止する）
     const [printing, setPrinting] = useState(false);
-    // 印刷済みフラグ（printed_flg=1 の場合は印刷以外の操作をできないようにする）
-    const [printed, setPrinted] = useState(false);
+    // 印刷済みは明細の支番で判断する。ヘッダの印刷フラグでは画面をロックしない
     // 入庫日は発番画面では入力しない。取得した値を更新時に戻す
-    const [inboundDate, setInboundDate] = useState('');
 
     // 登録・更新の実行者と日時（画面下部に表示する）
     const [registered, setRegistered] = useState({ at: '', by: '' });
@@ -140,9 +139,6 @@ const SP305: React.FC = () => {
         const converted = fromApiPallet(apiPallet);
         setPallet(converted.form);
         setVersion(apiPallet.version ?? null);
-        // 印刷済みの場合は印刷以外の操作をできなくする
-        setPrinted(apiPallet.printedFlg === '1');
-        setInboundDate(apiPallet.inboundDate || '');
         if (!keepDetails) {
             setDetails(converted.details);
         }
@@ -197,13 +193,16 @@ const SP305: React.FC = () => {
         };
     }, [palletNo]);
 
+    const anyPrinted = details.some((detail) => detail.printedFlg === '1');
+    const allPrinted = details.length > 0 && details.every((detail) => detail.printedFlg === '1');
+
     /** 倉庫コードから倉庫名を取得する */
     const getWarehouseName = (whCd: string) =>
         warehouseOptions.find((option) => option.key === whCd)?.value || '';
 
     /** 保管倉庫の変更を画面の状態に反映する */
     const handleWarehouseChange = (value: unknown) => {
-        if (printed) return;
+        if (anyPrinted) return;
         const next = normalizeChoiceValue(value);
         if (next === pallet.storageLocation) return;
         setPallet((prev) => ({ ...prev, storageLocation: next }));
@@ -211,14 +210,29 @@ const SP305: React.FC = () => {
 
     /** 数量を更新する（± の増減・直接入力のどちらもここに集約する） */
     const handleQuantityChange = (id: string, value: number) => {
-        if (printed) return;
         detailsEditedRef.current = true;
         setDetails((prev) => {
             const next = prev.map((detail) =>
-                detail.id === id ? { ...detail, quantity: value } : detail
+                detail.id === id && detail.printedFlg !== '1' ? { ...detail, quantity: value } : detail
             );
             detailsRef.current = next;
             return next;
+        });
+    };
+
+    /** 支番ごとの初物フラグと備考を更新する。印刷済みの支番は変えない */
+    const handleDetailField = (
+        id: string,
+        field: 'firstOfSeasonFlg' | 'sysMemo' | 'memo1' | 'memo2',
+        value: string
+    ) => {
+        detailsEditedRef.current = true;
+        setDetails((prev) => {
+            const nextDetails = prev.map((detail) =>
+                detail.id === id && detail.printedFlg !== '1' ? { ...detail, [field]: value } : detail
+            );
+            detailsRef.current = nextDetails;
+            return nextDetails;
         });
     };
 
@@ -228,12 +242,11 @@ const SP305: React.FC = () => {
         field: 'usableFlag',
         value: unknown
     ) => {
-        if (printed) return;
         detailsEditedRef.current = true;
         const next = typeof value === 'string' ? value : String(value ?? '');
         setDetails((prev) => {
             const nextDetails = prev.map((detail) =>
-                detail.id === id ? { ...detail, [field]: next } : detail
+                detail.id === id && detail.printedFlg !== '1' ? { ...detail, [field]: next } : detail
             );
             detailsRef.current = nextDetails;
             return nextDetails;
@@ -251,7 +264,7 @@ const SP305: React.FC = () => {
             notify('notify.pallet.number_not_specified', { type: 'warning' });
             return null;
         }
-        if (printed) {
+        if (allPrinted) {
             notify('notify.pallet.printed_cannot_change', { type: 'warning' });
             return null;
         }
@@ -289,12 +302,7 @@ const SP305: React.FC = () => {
                     whCd,
                     // 画面ではロケを編集しない。取得済みの値をそのまま戻す
                     locCd: pallet.locationNo || '',
-                    inboundDate,
                     assigneeBy: pallet.assigneeBy || null,
-                    firstOfSeasonFlg: pallet.firstOfSeasonFlg || '0',
-                    sysMemo: pallet.sysMemo || null,
-                    memo1: values?.remark || pallet.remark || '',
-                    memo2: pallet.memo2 || null,
                     details: currentDetails.map(toApiDetail),
                 },
                 {},
@@ -327,17 +335,26 @@ const SP305: React.FC = () => {
         await submitPallet(values);
     };
 
-    /** パレット番号表を印刷済みにする（以降は印刷以外の操作ができなくなる） */
-    const markPrinted = async (): Promise<boolean> => {
-        const result = await request('put', `api/pallet/${palletNo}/printed`, {}, {}, false, false);
-        if (result?.code !== 200) {
-            notify(result?.message || 'notify.pallet.print_flag_failed', { type: 'error' });
-            return false;
+    /** 未印刷の支番だけ印刷済みにする。印刷済みの支番は変えない */
+    const markUnprinted = async (targets: PalletDetailItem[]): Promise<ApiPallet | null> => {
+        for (const detail of targets) {
+            const result = await request(
+                'put',
+                `api/pallet/${palletNo}/printed`,
+                {},
+                { palletSubNo: formatPalletSubNo(detail.palletSubNo) },
+                false,
+                false
+            );
+            if (result?.code !== 200) {
+                notify(result?.message || 'notify.pallet.print_flag_failed', { type: 'error' });
+                return null;
+            }
         }
-        // 印刷済みになった状態（バージョン・更新日時）を取得し直す
         const refreshed = await request('get', `api/pallet/${palletNo}`, {}, {}, false, false);
-        applyApiPallet(refreshed?.data || null);
-        return true;
+        const apiPallet: ApiPallet | null = refreshed?.data || null;
+        applyApiPallet(apiPallet);
+        return apiPallet;
     };
 
     /**
@@ -359,26 +376,33 @@ const SP305: React.FC = () => {
             notify('notify.pallet.not_loaded_cannot_print', { type: 'error' });
             return;
         }
-        // 未印刷の印刷は保存を伴うため、数量が 0 以下のときは印刷も保存もしない
-        if (!printed && hasNonPositiveQuantity(detailsRef.current)) {
+        // 未印刷の支番があるときは、その数量を確認してから保存する
+        const unprinted = detailsRef.current.filter((detail) => detail.printedFlg !== '1');
+        if (unprinted.length > 0 && hasNonPositiveQuantity(unprinted)) {
             notify('notify.pallet.quantity_must_be_positive', { type: 'warning' });
             return;
         }
 
-        if (!printed) {
+        // 印刷対象は未印刷の支番。全部印刷済みなら、支番ごとに刷り直す
+        let printTargets = unprinted.length > 0 ? unprinted : detailsRef.current;
+        if (unprinted.length > 0) {
             setPrinting(true);
             try {
-                // 先にパレット情報を保存する（印刷済みにすると更新できなくなるため）
                 const apiPallet = await submitPallet(undefined, { silent: true });
                 if (!apiPallet) {
                     notify('notify.pallet.save_before_print_failed', { type: 'error' });
                     return;
                 }
-                // 印刷済みにする。在庫情報詳細と在庫履歴は登録しない
-                if (!(await markPrinted())) {
+                // 保存後の明細から barcode と支番を取り、番号表に使う
+                const refreshed = await markUnprinted(unprinted);
+                if (!refreshed) {
                     notify('notify.pallet.print_flag_failed', { type: 'error' });
                     return;
                 }
+                const wanted = new Set(unprinted.map((detail) => formatPalletSubNo(detail.palletSubNo)));
+                printTargets = fromApiPallet(refreshed).details.filter((detail) =>
+                    wanted.has(formatPalletSubNo(detail.palletSubNo))
+                );
             } catch (error) {
                 console.error(error);
                 notify('notify.pallet.save_before_print_generic_failed', { type: 'error' });
@@ -388,11 +412,17 @@ const SP305: React.FC = () => {
             }
         }
 
+        if (printTargets.some((detail) => !detail.barcode)) {
+            notify('バーコードが取得できません', { type: 'warning' });
+            return;
+        }
         const count = printPalletLabels([
             {
-                ...pallet,
+                palletNo: pallet.palletNo,
+                category: pallet.category,
+                storageLocation: pallet.storageLocation,
                 storageLocationName: getWarehouseName(pallet.storageLocation),
-                details: detailsRef.current,
+                details: printTargets,
             },
         ]);
         if (count === 0) {
@@ -410,7 +440,7 @@ const SP305: React.FC = () => {
             notify('notify.pallet.number_not_specified', { type: 'warning' });
             return;
         }
-        if (printed) {
+        if (anyPrinted) {
             notify('notify.pallet.printed_cannot_delete', { type: 'warning' });
             return;
         }
@@ -450,9 +480,11 @@ const SP305: React.FC = () => {
             </Box>
 
             {/* 印刷済みの場合は変更できないことを明示する */}
-            {printed && (
+            {anyPrinted && (
                 <div style={spSx.printedNotice}>
-                    番号表を印刷済みのため、印刷以外の操作はできません。
+                    {allPrinted
+                        ? '番号表を印刷済みのため、印刷以外の操作はできません。'
+                        : '印刷済みの支番は変更できません。未印刷の支番は変更できます。'}
                 </div>
             )}
 
@@ -485,7 +517,7 @@ const SP305: React.FC = () => {
                             structure="top-bottom"
                             sx={spFormInputSx}
                             choices={classificationOptions}
-                            disabled={printed}
+                            disabled={anyPrinted}
                             onChange={(value) =>
                                 setPallet((prev) => ({
                                     ...prev,
@@ -500,7 +532,7 @@ const SP305: React.FC = () => {
                             structure="top-bottom"
                             sx={spFormInputSx}
                             choices={warehouseOptions}
-                            disabled={printed}
+                            disabled={anyPrinted}
                             onChange={handleWarehouseChange}
                         />
                         <FormInput
@@ -510,62 +542,6 @@ const SP305: React.FC = () => {
                             structure="top-bottom"
                             sx={spFormInputSx}
                             disabled
-                        />
-                        <div>
-                            <div style={spSx.fieldLabel}>初物フラグ</div>
-                            <label style={{ display: 'inline-flex', marginLeft: '12px', marginTop: '4px' }}>
-                                <input
-                                    type="checkbox"
-                                    checked={pallet.firstOfSeasonFlg === '1'}
-                                    disabled={printed}
-                                    onChange={(event) =>
-                                        setPallet((prev) => ({
-                                            ...prev,
-                                            firstOfSeasonFlg: event.target.checked ? '1' : '0',
-                                        }))
-                                    }
-                                />
-                            </label>
-                        </div>
-                        <FormInput
-                            type={'text'}
-                            source="sysMemo"
-                            label="システム備考"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            multiline
-                            inputHeight={80}
-                            disabled={printed}
-                            onChange={(value) =>
-                                setPallet((prev) => ({ ...prev, sysMemo: value ?? '' }))
-                            }
-                        />
-                        <FormInput
-                            type={'text'}
-                            source="remark"
-                            label="備考1"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            multiline
-                            inputHeight={80}
-                            disabled={printed}
-                            placeholder="入力してください"
-                            onChange={(value) =>
-                                setPallet((prev) => ({ ...prev, remark: value ?? '' }))
-                            }
-                        />
-                        <FormInput
-                            type={'text'}
-                            source="memo2"
-                            label="備考2"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            multiline
-                            inputHeight={80}
-                            disabled={printed}
-                            onChange={(value) =>
-                                setPallet((prev) => ({ ...prev, memo2: value ?? '' }))
-                            }
                         />
                     </div>
                 </SimpleForm>
@@ -580,11 +556,12 @@ const SP305: React.FC = () => {
                     <div style={spSx.empty}>積載する品目が登録されていません。</div>
                 ) : (
                     details.map((detail, index) => {
+                        const linePrinted = detail.printedFlg === '1';
                         const palletStatusLabel =
                             palletStatusOptions.find((option) => option.key === detail.palletStatus)?.value
                             || detail.palletStatus;
                         return (
-                        <div key={detail.id} style={spSx.itemCard}>
+                        <div key={`${detail.id}-${formKey}`} style={spSx.itemCard}>
                             {/* 入力項目は FormInput を使うため、カードごとにフォームを持つ */}
                             <SimpleForm
                                 id={`sp305-item-${detail.id}`}
@@ -598,6 +575,10 @@ const SP305: React.FC = () => {
                                         <span style={spSx.itemTitle}>{`No.${index + 1}`}</span>
                                     </div>
                                     <div style={spSx.field}>
+                                        <span style={spSx.fieldLabel}>支番</span>
+                                        <span style={spSx.fieldValue}>{formatPalletSubNo(detail.palletSubNo)}</span>
+                                    </div>
+                                    <div style={spSx.field}>
                                         <span style={spSx.fieldLabel}>品目コード</span>
                                         <span style={spSx.fieldValue}>{detail.itemCode}</span>
                                     </div>
@@ -609,7 +590,7 @@ const SP305: React.FC = () => {
                                     <div style={spSx.field}>
                                         <span style={spSx.fieldLabel}>数量</span>
                                         <SpQuantityInput
-                                            disabled={printed}
+                                            disabled={linePrinted}
                                             value={detail.quantity}
                                             onChange={(value) =>
                                                 handleQuantityChange(detail.id, value)
@@ -627,12 +608,70 @@ const SP305: React.FC = () => {
                                         disabled
                                         defaultValue={palletStatusLabel}
                                     />
+                                    <div style={spSx.field}>
+                                        <span style={spSx.fieldLabel}>バーコード</span>
+                                        <span style={spSx.fieldValue}>{detail.barcode || '－'}</span>
+                                    </div>
+                                    <div style={spSx.field}>
+                                        <span style={spSx.fieldLabel}>入庫日</span>
+                                        <span style={spSx.fieldValue}>{detail.inboundDate || '－'}</span>
+                                    </div>
+                                    <div>
+                                        <div style={spSx.fieldLabel}>初物フラグ</div>
+                                        <label style={{ display: 'inline-flex', marginLeft: '12px', marginTop: '4px' }}>
+                                            <input
+                                                type="checkbox"
+                                                checked={detail.firstOfSeasonFlg === '1'}
+                                                disabled={linePrinted}
+                                                onChange={(event) =>
+                                                    handleDetailField(
+                                                        detail.id,
+                                                        'firstOfSeasonFlg',
+                                                        event.target.checked ? '1' : '0'
+                                                    )
+                                                }
+                                            />
+                                        </label>
+                                    </div>
+                                    <FormInput
+                                        type={'text'}
+                                        source="sysMemo"
+                                        label="システム備考"
+                                        structure="top-bottom"
+                                        sx={spFormInputSx}
+                                        multiline
+                                        inputHeight={80}
+                                        disabled={linePrinted}
+                                        onChange={(value) => handleDetailField(detail.id, 'sysMemo', value ?? '')}
+                                    />
+                                    <FormInput
+                                        type={'text'}
+                                        source="memo1"
+                                        label="備考1"
+                                        structure="top-bottom"
+                                        sx={spFormInputSx}
+                                        multiline
+                                        inputHeight={80}
+                                        disabled={linePrinted}
+                                        onChange={(value) => handleDetailField(detail.id, 'memo1', value ?? '')}
+                                    />
+                                    <FormInput
+                                        type={'text'}
+                                        source="memo2"
+                                        label="備考2"
+                                        structure="top-bottom"
+                                        sx={spFormInputSx}
+                                        multiline
+                                        inputHeight={80}
+                                        disabled={linePrinted}
+                                        onChange={(value) => handleDetailField(detail.id, 'memo2', value ?? '')}
+                                    />
                                     <FormInput
                                         type={'select'}
                                         source="usableFlag"
                                         label="使用可否"
                                         choices={usableFlagOptions}
-                                        disabled={printed}
+                                        disabled={linePrinted}
                                         structure="top-bottom"
                                         sx={spFormInputSx}
                                         onChange={(value) =>
@@ -664,18 +703,18 @@ const SP305: React.FC = () => {
             {/* 操作ボタン（左：削除、右：更新） */}
             <Box sx={{ ...spSx.buttonBar, justifyContent: 'space-between' }}>
                 <button
-                    style={printed ? { ...spSx.secondaryButton, ...spSx.buttonDisabled } : spSx.secondaryButton}
+                    style={anyPrinted ? { ...spSx.secondaryButton, ...spSx.buttonDisabled } : spSx.secondaryButton}
                     type="button"
                     onClick={handleDelete}
-                    disabled={!palletNo || printed}
+                    disabled={!palletNo || anyPrinted}
                 >
                     削除
                 </button>
                 <button
-                    style={printed ? { ...spSx.primaryButton, ...spSx.buttonDisabled } : spSx.primaryButton}
+                    style={allPrinted ? { ...spSx.primaryButton, ...spSx.buttonDisabled } : spSx.primaryButton}
                     type="submit"
                     form="sp305-form"
-                    disabled={printing || printed}
+                    disabled={printing || allPrinted}
                 >
                     更新
                 </button>

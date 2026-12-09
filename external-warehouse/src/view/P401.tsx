@@ -67,6 +67,8 @@ interface MoveRequestDetail {
     /** 破棄数 */
     discardQty: number;
     palletNo: string;
+    /** 支番のバーコード */
+    barcode: string;
     /** 在庫のある倉庫コード。追加後は同じ倉庫だけ検索できる */
     whCd: string;
 }
@@ -80,6 +82,8 @@ interface SearchItem {
     itemType: string;
     storageLocation: string;
     palletNo: string;
+    /** 支番のバーコード */
+    barcode: string;
     /** 在庫のある倉庫コード */
     whCd: string;
     quantity: number;
@@ -105,6 +109,7 @@ interface ApiCandidateRow {
     whName?: string;
     locCd?: string;
     palletNo?: string;
+    barcode?: string;
     qty?: number | string;
     allocationQty?: number | string;
 }
@@ -159,6 +164,7 @@ const toSearchItem = (row: ApiCandidateRow): SearchItem => {
         storageLocation: row.whName || '',
         whCd: row.whCd || '',
         palletNo: row.palletNo || '',
+        barcode: row.barcode || '',
         quantity,
         // 引当可能数は数量から割り当て数量を差し引いて求める
         availableQty: quantity - Number(row.allocationQty ?? 0),
@@ -436,6 +442,7 @@ const P401: React.FC = () => {
                 lostQty: 0,
                 discardQty: 0,
                 palletNo: item.palletNo,
+                barcode: item.barcode,
                 whCd: item.whCd,
             },
         ]);
@@ -491,6 +498,7 @@ const P401: React.FC = () => {
                 lostDamagedQty: detail.lostQty,
                 disposalQty: detail.discardQty,
                 palletNo: detail.palletNo,
+                barcode: detail.barcode,
             })),
         };
 

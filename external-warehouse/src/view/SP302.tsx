@@ -35,6 +35,8 @@ interface Sp302State {
     pallet?: PalletFormData;
     /** 確認後の戻り先（'/SP301' または '/SP305'）。未指定なら SP301 へ */
     returnTo?: string;
+    /** true のとき製品／部品は変更できず、渡された区分だけで検索する */
+    categoryLocked?: boolean;
 }
 
 /**
@@ -68,6 +70,8 @@ const SP302: React.FC = () => {
 
     // SP301 から来たときは 1 件を選んで戻す。それ以外は従来どおり明細へ追加する
     const selectMode = state.returnTo === '/SP301';
+    // 続けて発番のときは、SP301 で選ばれている区分のまま検索する
+    const categoryLocked = Boolean(state.categoryLocked);
     // 区分（前画面から引き継ぐ。未指定時は製品）。SP301 から来たときだけ変更できる
     const [category, setCategory] = useState<string>(state.category || '1');
     // 積載明細（前画面から引き継いだ内容に、検索結果から追加していく）
@@ -173,7 +177,9 @@ const SP302: React.FC = () => {
      */
     const handleSelect = (item: ItemMaster & { prhnmx?: string }) => {
         const quantity = Math.max(1, getQuantity(item.itemCode));
-        const categoryCode = String(item.prhnmx || item.itemCategory || category);
+        const categoryCode = categoryLocked
+            ? category
+            : String(item.prhnmx || item.itemCategory || category);
         const line = { ...createDetailFromItem(item), quantity };
         // 検索画面を履歴に残さない。確認後の「戻る」が品目検索に戻らないようにする
         navigate(state.returnTo || '/SP301', {
@@ -293,8 +299,9 @@ const SP302: React.FC = () => {
                             sx={spFormInputSx}
                             choices={classificationOptions}
                             defaultValue={category}
-                            disabled={!selectMode}
+                            disabled={categoryLocked || !selectMode}
                             onChange={(value) => {
+                                if (categoryLocked) return;
                                 setCategory(normalizeChoiceValue(value) || '1');
                                 setPage(1);
                             }}

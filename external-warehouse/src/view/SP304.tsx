@@ -6,7 +6,7 @@ import FormInput from '../compontent/FormInput';
 import SpPagination from '../compontent/SpPagination';
 import useApiRequest from '../adapters/apiUtil';
 import { spFormInputSx, spSx } from '../styles/spSx';
-import { fromApiPallet, normalizeChoiceValue } from '../utils/palletData';
+import { formatPalletSubNo, fromApiPallet, normalizeChoiceValue } from '../utils/palletData';
 import type { ApiPallet, OptionItem, PalletRow } from '../utils/palletData';
 
 /**
@@ -312,6 +312,12 @@ const SP304: React.FC = () => {
                                 {pallet.details.map((detail) => (
                                     <div key={detail.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                         <div style={spSx.field}>
+                                            <span style={spSx.fieldLabel}>支番</span>
+                                            <span style={spSx.fieldValue}>
+                                                {formatPalletSubNo(detail.palletSubNo)}
+                                            </span>
+                                        </div>
+                                        <div style={spSx.field}>
                                             <span style={spSx.fieldLabel}>品目コード</span>
                                             <span style={spSx.fieldValue}>{detail.itemCode}</span>
                                         </div>
@@ -320,6 +326,18 @@ const SP304: React.FC = () => {
                                             <span style={spSx.fieldValue}>
                                                 {`${detail.itemName}（${detail.quantity}）`}
                                             </span>
+                                        </div>
+                                        <div style={spSx.field}>
+                                            <span style={spSx.fieldLabel}>バーコード</span>
+                                            <span style={spSx.fieldValue}>{detail.barcode || '－'}</span>
+                                        </div>
+                                        <div style={spSx.field}>
+                                            <span style={spSx.fieldLabel}>入庫日</span>
+                                            <span style={spSx.fieldValue}>{detail.inboundDate || '－'}</span>
+                                        </div>
+                                        <div style={spSx.field}>
+                                            <span style={spSx.fieldLabel}>初物フラグ</span>
+                                            <span style={spSx.fieldValue}>{detail.firstOfSeasonFlg === '1' ? '初物' : '通常'}</span>
                                         </div>
                                         <div style={spSx.field}>
                                             <span style={spSx.fieldLabel}>パレット状態</span>

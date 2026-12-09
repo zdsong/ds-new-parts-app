@@ -24,6 +24,20 @@ export interface PalletDetailItem {
     palletStatus: string;
     /** 使用可否（0:使用可 / 1:使用不可） */
     usableFlag: string;
+    /** 印刷フラグ（0:未印刷 / 1:印刷済み） */
+    printedFlg: string;
+    /** 初物フラグ（0:通常 / 1:初物） */
+    firstOfSeasonFlg: string;
+    /** システム備考 */
+    sysMemo: string;
+    /** 備考1 */
+    memo1: string;
+    /** 備考2 */
+    memo2: string;
+    /** 入庫日 */
+    inboundDate: string;
+    /** 13桁バーコード */
+    barcode: string;
     createdAt: string;
     createdBy: string;
     updatedAt: string;
@@ -98,7 +112,15 @@ export interface ApiPalletDetail {
     storageCapacity?: number | null;
     palletStatus?: string;
     usableFlag?: string;
-    remarks?: string;
+    /** 印刷フラグ（0:未印刷 / 1:印刷済み） */
+    printedFlg?: string;
+    firstOfSeasonFlg?: string;
+    sysMemo?: string;
+    memo1?: string;
+    memo2?: string;
+    inboundDate?: string;
+    /** 13桁バーコード */
+    barcode?: string;
     createTime?: string;
     createBy?: string;
     updateTime?: string;
@@ -109,22 +131,13 @@ export interface ApiPalletDetail {
 export interface ApiPallet {
     id?: string;
     palletNo: string;
-    barcode?: string;
     classification: string;
-    inboundDate?: string;
     whCd: string;
     whNm?: string;
     zoneCd?: string;
     locCd: string;
     assigneeBy?: string;
     assigneeNm?: string;
-    /** 初物フラグ（0:通常 / 1:初物） */
-    firstOfSeasonFlg?: string;
-    sysMemo?: string;
-    memo1?: string;
-    memo2?: string;
-    /** 印刷フラグ（0:未印刷 / 1:印刷済み） */
-    printedFlg?: string;
     version?: number;
     createTime?: string;
     createBy?: string;
@@ -174,6 +187,13 @@ export const createDetailFromItem = (item: ItemMaster): PalletDetailItem => {
         remark: '',
         palletStatus: 'create',
         usableFlag: '0',
+        printedFlg: '0',
+        firstOfSeasonFlg: '0',
+        sysMemo: '',
+        memo1: '',
+        memo2: '',
+        inboundDate: '',
+        barcode: '',
         createdAt: now,
         createdBy: loginUser,
         updatedAt: now,
@@ -199,7 +219,13 @@ export const toApiDetail = (detail: PalletDetailItem) => ({
     storageCapacity: detail.storageCapacity === '' ? null : Number(detail.storageCapacity),
     palletStatus: detail.palletStatus || 'create',
     usableFlag: detail.usableFlag || '0',
-    remarks: detail.remark || null,
+    printedFlg: detail.printedFlg || '0',
+    firstOfSeasonFlg: detail.firstOfSeasonFlg || '0',
+    sysMemo: detail.sysMemo || null,
+    memo1: detail.memo1 || null,
+    memo2: detail.memo2 || null,
+    inboundDate: detail.inboundDate || null,
+    barcode: detail.barcode || null,
 });
 
 /** API の積載明細を画面の形式に変換する */
@@ -213,9 +239,16 @@ export const fromApiDetail = (detail: ApiPalletDetail, index: number): PalletDet
             ? ''
             : String(detail.storageCapacity),
     quantity: detail.storageQty ?? 0,
-    remark: detail.remarks || '',
+    remark: '',
     palletStatus: detail.palletStatus || 'create',
     usableFlag: detail.usableFlag || '0',
+    printedFlg: detail.printedFlg || '0',
+    firstOfSeasonFlg: detail.firstOfSeasonFlg || '0',
+    sysMemo: detail.sysMemo || '',
+    memo1: detail.memo1 || '',
+    memo2: detail.memo2 || '',
+    inboundDate: detail.inboundDate || '',
+    barcode: detail.barcode || '',
     createdAt: detail.createTime || '',
     createdBy: detail.createBy || '',
     updatedAt: detail.updateTime || '',
@@ -228,19 +261,20 @@ export const fromApiPallet = (pallet: ApiPallet): {
     details: PalletDetailItem[];
     row: PalletRow;
 } => {
+    const details = (pallet.details || []).map(fromApiDetail);
+    const firstDetail = details[0];
     const form: PalletFormData = {
         palletNo: pallet.palletNo || '',
         category: pallet.classification || '',
         storageLocation: pallet.whCd || '',
         locationNo: pallet.locCd || '',
-        remark: pallet.memo1 || '',
-        memo2: pallet.memo2 || '',
-        sysMemo: pallet.sysMemo || '',
-        firstOfSeasonFlg: pallet.firstOfSeasonFlg || '0',
+        remark: firstDetail?.memo1 || '',
+        memo2: firstDetail?.memo2 || '',
+        sysMemo: firstDetail?.sysMemo || '',
+        firstOfSeasonFlg: firstDetail?.firstOfSeasonFlg || '0',
         assigneeBy: pallet.assigneeBy || '',
         assigneeName: pallet.assigneeNm || '',
     };
-    const details = (pallet.details || []).map(fromApiDetail);
     const row: PalletRow = {
         id: pallet.id || pallet.palletNo,
         palletNo: pallet.palletNo || '',
@@ -248,9 +282,9 @@ export const fromApiPallet = (pallet: ApiPallet): {
         storageLocation: pallet.whCd || '',
         storageLocationName: pallet.whNm || '',
         locationNo: pallet.locCd || '',
-        inboundDate: pallet.inboundDate || '',
-        remark: pallet.memo1 || '',
-        firstOfSeasonFlg: pallet.firstOfSeasonFlg || '0',
+        inboundDate: details.find((detail) => detail.inboundDate)?.inboundDate || '',
+        remark: firstDetail?.memo1 || '',
+        firstOfSeasonFlg: firstDetail?.firstOfSeasonFlg || '0',
         assigneeName: pallet.assigneeNm || '',
         version: pallet.version ?? null,
         details,
@@ -258,24 +292,22 @@ export const fromApiPallet = (pallet: ApiPallet): {
     return { form, details, row };
 };
 
-/**
- * 数量の合計を文字列にする（小数第 2 位で丸め、不要な 0 は落とす）
- */
-const formatTotalQuantity = (details: PalletDetailItem[]): string => {
-    if (details.length === 0) return '';
-    const total = details.reduce((sum, detail) => {
-        const value = Number(detail.quantity);
-        return sum + (Number.isFinite(value) ? value : 0);
-    }, 0);
-    return String(Math.round(total * 100) / 100);
+/** 支番を 2 桁にする（01） */
+export const formatPalletSubNo = (subNo: string): string => {
+    const digits = String(subNo || '').replace(/\D/g, '');
+    if (!digits) return '01';
+    return String(parseInt(digits, 10)).padStart(2, '0');
 };
+
+/** 番号表に印字するパレット番号。支番はハイフンの後ろに付ける */
+export const formatIssuedPalletNo = (palletNo: string, subNo: string): string =>
+    `${palletNo}-${formatPalletSubNo(subNo)}`;
 
 /**
  * パレット番号表の印刷ラベルを組み立てる
  *
- * パレット番号 1 件につき 1 枚（A4）を出力する。
- * 積載明細が複数ある場合は、品番・品名・備考２を改行で並べ、数量は合計を印字する
- * （1 枚の用紙に 1 パレット分をまとめる）。
+ * 支番 1 件につき 1 枚（A4）を出力する。番号表の大きな文字は「パレット番号-支番」、
+ * バーコードは支番の13桁を使う。
  */
 export const buildPalletLabels = (
     pallets: {
@@ -286,25 +318,22 @@ export const buildPalletLabels = (
         details: PalletDetailItem[];
     }[]
 ): PalletNumberSheetLabel[] =>
-    pallets.map((pallet) => {
+    pallets.flatMap((pallet) => {
         const details = pallet.details ?? [];
-        return {
+        if (details.length === 0) {
+            return [];
+        }
+        // 支番ごとに 1 枚。大きな文字はパレット番号-支番、バーコードは明細の barcode
+        return details.map((detail) => ({
             category: pallet.category,
-            palletNo: pallet.palletNo,
-            // 品番と品名は明細の順に行を対応させるため、空欄もそのまま 1 行として残す
-            itemCode: details.map((detail) => detail.itemCode || '').join('\n'),
-            itemName: details.map((detail) => detail.itemName || '').join('\n'),
-            quantity: formatTotalQuantity(details),
-            // 備考１は保管場所（倉庫名）を印字する
-            remark1: pallet.storageLocationName || pallet.storageLocation || '',
-            remark2: Array.from(
-                new Set(
-                    details
-                        .map((detail) => (detail.remark || '').trim())
-                        .filter((remark) => remark !== '')
-                )
-            ).join('\n'),
-        };
+            palletNo: formatIssuedPalletNo(pallet.palletNo, detail.palletSubNo),
+            barcodeValue: detail.barcode || '',
+            itemCode: detail.itemCode || '',
+            itemName: detail.itemName || '',
+            quantity: detail.quantity,
+            remark1: detail.memo1 || '',
+            remark2: detail.memo2 || '',
+        }));
     });
 
 /**
