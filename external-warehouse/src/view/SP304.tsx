@@ -17,8 +17,9 @@ import type { ApiPallet, OptionItem, PalletRow } from '../utils/palletData';
  *   一覧は GET /api/pallet/list から取得する（ページングはサーバ側で行う）。
  *   番号表の印刷はパレット情報詳細（SP305）で行うため、この画面には印刷ボタンを置かない。
  *
- * 検索条件：パレット番号／区分／入庫日／保管場所／ロケ番
+ * 検索条件：パレット番号／区分／入庫日／保管場所／ロケ番／パレット状態
  * （保管期間は bss_gr_pallet に無いため出さない）
+ * パレット状態は辞書 bss_pallet_status をチェックボックスで複数指定できる。
  */
 interface SearchCondition {
     palletNo: string;
@@ -26,6 +27,8 @@ interface SearchCondition {
     inboundDate: string;
     storageLocation: string;
     locationNo: string;
+    /** パレット状態（辞書コード。未選択は全件） */
+    palletStatuses: string[];
 }
 
 const INITIAL_CONDITION: SearchCondition = {
@@ -34,6 +37,7 @@ const INITIAL_CONDITION: SearchCondition = {
     inboundDate: '',
     storageLocation: '',
     locationNo: '',
+    palletStatuses: [],
 };
 
 /**
@@ -75,20 +79,23 @@ const SP304: React.FC = () => {
 
     // 倉庫・ロケ番の選択肢
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
+    const [palletStatusOptions, setPalletStatusOptions] = useState<OptionItem[]>([]);
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [locationOptions, setLocationOptions] = useState<OptionItem[]>([]);
     // 検索条件で選択中の倉庫（ロケ番の選択肢の絞り込みに使用する）
     const [formWhCd, setFormWhCd] = useState('');
 
-    /** 区分（辞書）と保管倉庫の選択肢を取得する */
+    /** 区分・パレット状態（辞書）と保管倉庫の選択肢を取得する */
     useEffect(() => {
         const fetchOptions = async () => {
             try {
-                const [classification, warehouse] = await Promise.all([
+                const [classification, palletStatus, warehouse] = await Promise.all([
                     request('post', 'api/common/options', { cmdOptionName: 'bss_classification' }, {}, false, false),
+                    request('post', 'api/common/options', { cmdOptionName: 'bss_pallet_status' }, {}, false, false),
                     request('get', 'api/common/wh/options', {}, {}, false, false),
                 ]);
                 setClassificationOptions(classification?.data || []);
+                setPalletStatusOptions(palletStatus?.data || []);
                 setWarehouseOptions(warehouse?.data || []);
             } catch (error) {
                 console.error(error);
@@ -134,6 +141,7 @@ const SP304: React.FC = () => {
                         inboundDate: condition.inboundDate,
                         whCd: condition.storageLocation,
                         locCd: condition.locationNo,
+                        palletStatus: (condition.palletStatuses || []).join(','),
                     },
                     { current: page, pageSize: PAGE_SIZE },
                     false,
@@ -151,12 +159,16 @@ const SP304: React.FC = () => {
 
     /** 検索を実行する */
     const handleSearch = (values: any) => {
+        const palletStatuses = Array.isArray(values?.palletStatuses)
+            ? values.palletStatuses.map((value: unknown) => normalizeChoiceValue(value)).filter(Boolean)
+            : [];
         setCondition({
             palletNo: values?.palletNo || '',
             category: normalizeChoiceValue(values?.category),
             inboundDate: toDateText(values?.inboundDate),
             storageLocation: normalizeChoiceValue(values?.storageLocation),
             locationNo: normalizeChoiceValue(values?.locationNo),
+            palletStatuses,
         });
         setPage(1);
     };
@@ -235,6 +247,14 @@ const SP304: React.FC = () => {
                             sx={spFormInputSx}
                             choices={locationOptions}
                         />
+                        <FormInput
+                            type={'multiple-choice'}
+                            source="palletStatuses"
+                            label="パレット状態"
+                            structure="top-bottom"
+                            sx={spFormInputSx}
+                            choices={palletStatusOptions}
+                        />
                     </div>
                     <div style={spSx.buttonBar}>
                         <button style={spSx.secondaryButton} type="button" onClick={handleClear}>
@@ -299,6 +319,14 @@ const SP304: React.FC = () => {
                                             <span style={spSx.fieldLabel}>品目名</span>
                                             <span style={spSx.fieldValue}>
                                                 {`${detail.itemName}（${detail.quantity}）`}
+                                            </span>
+                                        </div>
+                                        <div style={spSx.field}>
+                                            <span style={spSx.fieldLabel}>パレット状態</span>
+                                            <span style={spSx.fieldValue}>
+                                                {palletStatusOptions.find((option) => option.key === detail.palletStatus)?.value
+                                                    || detail.palletStatus
+                                                    || '－'}
                                             </span>
                                         </div>
                                     </div>
