@@ -28,6 +28,7 @@ import type {
  *   発番済みパレットの内容を確認・修正し、パレット番号表を印刷する。
  *   パレット番号発番（SP301）／パレット番号一覧（SP304）からパレット番号を受け取り、
  *   GET /api/pallet/{palletNo} で内容を取得する。
+ *   支番が指定されているときは、その支番の明細だけ表示する。保存する明細は全部残す。
  *   更新は PUT /api/pallet（version による楽観ロック）、削除は DELETE /api/pallet/{palletNo}。
  *   番号表印刷は、クリックと同じ処理の流れで印刷ダイアログを開く。
  *   ダイアログを閉じたあと、未印刷なら更新（PUT /api/pallet）と印刷済み
@@ -40,6 +41,8 @@ import type {
 interface Sp305State {
     /** 表示するパレット番号 */
     palletNo?: string;
+    /** 一覧の支番から来たとき、その支番だけ表示する。未指定なら全部 */
+    palletSubNo?: string;
     /** 品目検索（SP302）から戻った場合の編集途中の積載明細 */
     details?: PalletDetailItem[];
     /** 品目検索（SP302）から戻った場合の編集途中の基本情報 */
@@ -78,6 +81,8 @@ const SP305: React.FC = () => {
     const state = (location.state || {}) as Sp305State;
     // 表示するパレット番号（遷移元から受け取る）
     const palletNo = state.palletNo || state.pallet?.palletNo || '';
+    // 支番指定があるとき、画面に出す明細だけを絞る。保存する明細は全部残す
+    const focusSubNo = state.palletSubNo ? formatPalletSubNo(state.palletSubNo) : '';
 
     // 基本情報
     const [pallet, setPallet] = useState<PalletFormData>(state.pallet || EMPTY_PALLET);
@@ -195,6 +200,10 @@ const SP305: React.FC = () => {
 
     const anyPrinted = details.some((detail) => detail.printedFlg === '1');
     const allPrinted = details.length > 0 && details.every((detail) => detail.printedFlg === '1');
+    // 支番から開いたときはその支番だけ。主番号から開いたときは全部
+    const visibleDetails = focusSubNo
+        ? details.filter((detail) => formatPalletSubNo(detail.palletSubNo) === focusSubNo)
+        : details;
 
     /** 倉庫コードから倉庫名を取得する */
     const getWarehouseName = (whCd: string) =>
@@ -377,14 +386,19 @@ const SP305: React.FC = () => {
             return;
         }
         // 未印刷の支番があるときは、その数量を確認してから保存する
-        const unprinted = detailsRef.current.filter((detail) => detail.printedFlg !== '1');
+        // 支番指定で開いているときは、その支番だけ印刷する。保存する明細は全部
+        const inView = (detail: PalletDetailItem) =>
+            !focusSubNo || formatPalletSubNo(detail.palletSubNo) === focusSubNo;
+        const unprinted = detailsRef.current.filter((detail) => detail.printedFlg !== '1' && inView(detail));
         if (unprinted.length > 0 && hasNonPositiveQuantity(unprinted)) {
             notify('notify.pallet.quantity_must_be_positive', { type: 'warning' });
             return;
         }
 
         // 印刷対象は未印刷の支番。全部印刷済みなら、支番ごとに刷り直す
-        let printTargets = unprinted.length > 0 ? unprinted : detailsRef.current;
+        let printTargets = unprinted.length > 0
+            ? unprinted
+            : detailsRef.current.filter(inView);
         if (unprinted.length > 0) {
             setPrinting(true);
             try {
@@ -549,13 +563,13 @@ const SP305: React.FC = () => {
 
             {/* 追加品目 */}
             <Box sx={spSx.sectionTitle}>
-                <span>{`■追加品目：${details.length}件`}</span>
+                <span>{`■追加品目：${visibleDetails.length}件`}</span>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {details.length === 0 ? (
+                {visibleDetails.length === 0 ? (
                     <div style={spSx.empty}>積載する品目が登録されていません。</div>
                 ) : (
-                    details.map((detail, index) => {
+                    visibleDetails.map((detail, index) => {
                         const linePrinted = detail.printedFlg === '1';
                         const palletStatusLabel =
                             palletStatusOptions.find((option) => option.key === detail.palletStatus)?.value

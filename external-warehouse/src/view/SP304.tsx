@@ -6,14 +6,16 @@ import FormInput from '../compontent/FormInput';
 import SpPagination from '../compontent/SpPagination';
 import useApiRequest from '../adapters/apiUtil';
 import { spFormInputSx, spSx } from '../styles/spSx';
-import { formatPalletSubNo, fromApiPallet, normalizeChoiceValue } from '../utils/palletData';
-import type { ApiPallet, OptionItem, PalletRow } from '../utils/palletData';
+import { formatIssuedPalletNo, formatPalletSubNo, fromApiPallet, normalizeChoiceValue } from '../utils/palletData';
+import type { ApiPallet, OptionItem, PalletDetailItem, PalletRow } from '../utils/palletData';
 
 /**
  * パレット番号一覧画面（SP304）
  *
  * 設計書：①パレット番号管理 3.4 パレット番号一覧
  *   検索条件でパレットを絞り込み、パレット番号をタップすると情報詳細（SP305）へ遷移する。
+ *   主情報はカードに出し、支番は折りたたむ。番号の横の －／＋ で、その支番を主カードの中の別カードとして開閉する。
+ *   支番の番号をタップすると詳細（SP305）へ進み、その支番だけを出す。主番号は全部の支番を出す。
  *   一覧は GET /api/pallet/list から取得する（ページングはサーバ側で行う）。
  *   番号表の印刷はパレット情報詳細（SP305）で行うため、この画面には印刷ボタンを置かない。
  *
@@ -74,6 +76,8 @@ const SP304: React.FC = () => {
 
     // 一覧（API から取得する）
     const [rows, setRows] = useState<PalletRow[]>([]);
+    // 開いている支番。キーは「パレット番号:明細ID」
+    const [expandedSubKeys, setExpandedSubKeys] = useState<string[]>([]);
     // 総件数
     const [total, setTotal] = useState(0);
 
@@ -150,6 +154,8 @@ const SP304: React.FC = () => {
                 const apiRows: ApiPallet[] = result?.rows || [];
                 setRows(apiRows.map((row) => fromApiPallet(row).row));
                 setTotal(result?.total || 0);
+                // 検索やページを変えたら、開いていた支番は閉じる
+                setExpandedSubKeys([]);
             } catch (error) {
                 console.error(error);
             }
@@ -181,10 +187,34 @@ const SP304: React.FC = () => {
         setPage(1);
     };
 
-    /** パレット情報詳細（SP305）へ遷移する */
+    /** 主番号から詳細へ進む。支番はすべて表示する */
     const handleOpenDetail = (pallet: PalletRow) => {
         navigate('/SP305', { state: { palletNo: pallet.palletNo } });
     };
+
+    /** 支番の番号から詳細へ進む。その支番だけ表示する */
+    const handleOpenSubDetail = (pallet: PalletRow, detail: PalletDetailItem) => {
+        navigate('/SP305', {
+            state: {
+                palletNo: pallet.palletNo,
+                palletSubNo: formatPalletSubNo(detail.palletSubNo),
+            },
+        });
+    };
+
+    /** 支番カードの開閉キー */
+    const subKeyOf = (palletNo: string, detail: PalletDetailItem) => `${palletNo}:${detail.id}`;
+
+    /** 番号の横の －／＋ で、その支番カードだけ開閉する */
+    const toggleSubPallet = (key: string) => {
+        setExpandedSubKeys((current) =>
+            current.includes(key) ? current.filter((item) => item !== key) : [...current, key]
+        );
+    };
+
+    /** 辞書の表示名。無いときはコード、空ならダッシュ */
+    const optionLabel = (options: OptionItem[], code: string) =>
+        options.find((option) => option.key === code)?.value || code || '－';
 
     const totalPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const startNo = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -296,59 +326,114 @@ const SP304: React.FC = () => {
                                     </span>
                                 </Box>
                                 <span style={{ ...spSx.link, color: '#5f5f5f', cursor: 'default' }}>
-                                    {classificationOptions.find((option) => option.key === pallet.category)?.value || '－'}
+                                    {optionLabel(classificationOptions, pallet.category)}
                                 </span>
                             </div>
 
                             <div style={spSx.field}>
                                 <span style={spSx.fieldLabel}>保管場所</span>
-                                <span style={spSx.fieldValue}>
-                                    {`${pallet.storageLocationName || '－'} / ${pallet.locationNo}`}
-                                </span>
+                                <span style={spSx.fieldValue}>{pallet.storageLocationName || '－'}</span>
+                            </div>
+                            <div style={spSx.field}>
+                                <span style={spSx.fieldLabel}>担当者</span>
+                                <span style={spSx.fieldValue}>{pallet.assigneeName || '－'}</span>
                             </div>
 
-                            {/* 積載明細は品目コード・品目名を上下に積む */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                {pallet.details.map((detail) => (
-                                    <div key={detail.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                        <div style={spSx.field}>
-                                            <span style={spSx.fieldLabel}>支番</span>
-                                            <span style={spSx.fieldValue}>
-                                                {formatPalletSubNo(detail.palletSubNo)}
-                                            </span>
-                                        </div>
-                                        <div style={spSx.field}>
-                                            <span style={spSx.fieldLabel}>品目コード</span>
-                                            <span style={spSx.fieldValue}>{detail.itemCode}</span>
-                                        </div>
-                                        <div style={spSx.field}>
-                                            <span style={spSx.fieldLabel}>品目名</span>
-                                            <span style={spSx.fieldValue}>
-                                                {`${detail.itemName}（${detail.quantity}）`}
-                                            </span>
-                                        </div>
-                                        <div style={spSx.field}>
-                                            <span style={spSx.fieldLabel}>バーコード</span>
-                                            <span style={spSx.fieldValue}>{detail.barcode || '－'}</span>
-                                        </div>
-                                        <div style={spSx.field}>
-                                            <span style={spSx.fieldLabel}>入庫日</span>
-                                            <span style={spSx.fieldValue}>{detail.inboundDate || '－'}</span>
-                                        </div>
-                                        <div style={spSx.field}>
-                                            <span style={spSx.fieldLabel}>初物フラグ</span>
-                                            <span style={spSx.fieldValue}>{detail.firstOfSeasonFlg === '1' ? '初物' : '通常'}</span>
-                                        </div>
-                                        <div style={spSx.field}>
-                                            <span style={spSx.fieldLabel}>パレット状態</span>
-                                            <span style={spSx.fieldValue}>
-                                                {palletStatusOptions.find((option) => option.key === detail.palletStatus)?.value
-                                                    || detail.palletStatus
-                                                    || '－'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))}
+                            {/* 支番は折りたたみ。－／＋ で開き、番号は詳細画面へ進む */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                <span style={spSx.fieldLabel}>{`支番（${pallet.details.length}）`}</span>
+                                {pallet.details.length === 0 ? (
+                                    <span style={spSx.fieldValue}>支番はありません。</span>
+                                ) : (
+                                    pallet.details.map((detail) => {
+                                        const subKey = subKeyOf(pallet.palletNo, detail);
+                                        const opened = expandedSubKeys.includes(subKey);
+                                        const subNoLabel = formatIssuedPalletNo(pallet.palletNo, detail.palletSubNo);
+                                        return (
+                                            <div key={detail.id}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={opened ? '支番を閉じる' : '支番を開く'}
+                                                        onClick={() => toggleSubPallet(subKey)}
+                                                        style={{
+                                                            width: '22px',
+                                                            height: '22px',
+                                                            padding: 0,
+                                                            border: '1px solid #bdbdbd',
+                                                            borderRadius: '4px',
+                                                            background: '#ffffff',
+                                                            color: '#212121',
+                                                            fontSize: '16px',
+                                                            lineHeight: '20px',
+                                                            cursor: 'pointer',
+                                                            flexShrink: 0,
+                                                        }}
+                                                    >
+                                                        {opened ? '－' : '＋'}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleOpenSubDetail(pallet, detail)}
+                                                        style={{
+                                                            border: 'none',
+                                                            background: 'transparent',
+                                                            padding: 0,
+                                                            cursor: 'pointer',
+                                                            color: 'var(--mui-page-header-color)',
+                                                            fontSize: '14px',
+                                                            fontWeight: 600,
+                                                            textAlign: 'left',
+                                                            textDecoration: 'underline',
+                                                        }}
+                                                    >
+                                                        {subNoLabel}
+                                                    </button>
+                                                </div>
+                                                {opened && (
+                                                    <div style={{ ...spSx.itemCard, backgroundColor: '#ffffff', marginTop: '6px' }}>
+                                                        <div style={spSx.field}>
+                                                            <span style={spSx.fieldLabel}>ロケ番</span>
+                                                            <span style={spSx.fieldValue}>{detail.locCd || '－'}</span>
+                                                        </div>
+                                                        <div style={spSx.field}>
+                                                            <span style={spSx.fieldLabel}>品目コード</span>
+                                                            <span style={spSx.fieldValue}>{detail.itemCode || '－'}</span>
+                                                        </div>
+                                                        <div style={spSx.field}>
+                                                            <span style={spSx.fieldLabel}>品目名</span>
+                                                            <span style={spSx.fieldValue}>
+                                                                {detail.itemName
+                                                                    ? `${detail.itemName}（${detail.quantity}）`
+                                                                    : '－'}
+                                                            </span>
+                                                        </div>
+                                                        <div style={spSx.field}>
+                                                            <span style={spSx.fieldLabel}>バーコード</span>
+                                                            <span style={spSx.fieldValue}>{detail.barcode || '－'}</span>
+                                                        </div>
+                                                        <div style={spSx.field}>
+                                                            <span style={spSx.fieldLabel}>入庫日</span>
+                                                            <span style={spSx.fieldValue}>{detail.inboundDate || '－'}</span>
+                                                        </div>
+                                                        <div style={spSx.field}>
+                                                            <span style={spSx.fieldLabel}>初物フラグ</span>
+                                                            <span style={spSx.fieldValue}>
+                                                                {detail.firstOfSeasonFlg === '1' ? '初物' : '通常'}
+                                                            </span>
+                                                        </div>
+                                                        <div style={spSx.field}>
+                                                            <span style={spSx.fieldLabel}>パレット状態</span>
+                                                            <span style={spSx.fieldValue}>
+                                                                {optionLabel(palletStatusOptions, detail.palletStatus)}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })
+                                )}
                             </div>
                         </div>
                     ))
