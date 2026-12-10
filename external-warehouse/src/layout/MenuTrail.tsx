@@ -201,9 +201,9 @@ export const useMenuTrail = (menuTree: MenuTrailNode[], menuTitles: MenuTitleMap
   const visibleTrail: MenuTrailItem[] = isHomePath(location.pathname)
     ? []
     : [...parentItems, ...stepItems];
-  // 初期表示（Top）の見出しは Top。それ以外はメニュー名を使う
+  // 初期表示はシステム名を出す。それ以外はメニュー名を使う
   const headerTitle = isHomePath(location.pathname)
-    ? 'Top'
+    ? ''
     : parentOf(screenId) || parentOf(routeName) || mobileMenuTitle || trailParent || currentMenuTitle || '';
 
   return { routeName, visibleTrail, headerTitle };
