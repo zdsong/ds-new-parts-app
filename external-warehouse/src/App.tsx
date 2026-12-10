@@ -83,7 +83,7 @@ import P603 from './view/P603';
 import P604 from './view/P604';
 import P605 from './view/P605';
 import P606 from './view/P606';
-import P001 from './view/P001';
+import Top from './view/Top';
 
 
 const i18nProvider = polyglotI18nProvider(() => ({ ...japaneseMessages, notify: notifyMessages }), 'jp');
@@ -198,7 +198,8 @@ const App = () => {
             <Route element={<RequireAuth />}>
               {/* ログイン後の初期表示（ホーム） */}
               <Route path="/" element={<Navigate to={HOME_ROUTE} replace />} />
-              <Route path="/P001" element={<P001 />} />
+              <Route path="/Top" element={<Top />} />
+              <Route path="/P001" element={<Navigate to={HOME_ROUTE} replace />} />
 
               <Route path="/C013">
                 <Route index element={<C013 />} />

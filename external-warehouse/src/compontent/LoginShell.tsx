@@ -5,7 +5,7 @@ import { buttonSx } from '../styles/commonSX';
 import { applyThemeVars, resolveInitialTheme, applyFontSize, resolveInitialFontSize } from '../styles/themeVars';
 
 /**
- * ログイン画面（N001、P002〜P004）共通の外枠レイアウト
+ * ログイン画面（P001、P002〜P004）共通の外枠レイアウト
  *
  * 画面幅に応じて寸法を連続的に変化させる（clamp による線形補間）。
  *   計算式：clamp(最小値, calc(A + B vw), 最大値)

@@ -1,64 +1,142 @@
-import React from 'react';
-import { Box } from '@mui/material';
+import React, { useEffect, useState } from 'react';
+import 'ag-grid-community/styles/ag-grid.css';
+import 'ag-grid-community/styles/ag-theme-alpine.css';
+import { Box, CircularProgress } from '@mui/material';
+import { Button, SimpleForm, required, useNotify } from 'react-admin';
+import LabelInput from '../compontent/LabelInput';
+import LoginShell, { FLUID, fluidInputSx, fluidLoginButtonSx } from '../compontent/LoginShell';
+import { useNavigate } from 'react-router-dom';
 
-import logoIcon from '../assets/icons/D.png';
+import {authProvider} from '../adapters/authProvider'
+import { HOME_ROUTE } from '../utils/appRoutes'
 
-/**
- * 初期表示画面（P001）
- *
- * ログイン後に表示するホーム画面。ロゴとシステム名だけを画面中央に置く。
- * PC／SP のどちらでも同じレイアウトになるよう、寸法は clamp() で
- * ビューポート幅に応じて伸縮させる（画面ごとの分岐は不要）。
- */
-const p001Sx = {
-    page: {
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 'clamp(18px, 3vw, 32px)',
-        width: '100%',
-        height: '100%',
-        minHeight: '100%',
-        boxSizing: 'border-box' as const,
-        // 端末幅が狭いときは余白を詰める（ロゴと文字が折り返さない幅を確保する）
-        padding: 'clamp(20px, 6vw, 48px)',
-    },
-    /**
-     * ロゴ（青い楕円に白の D）
-     * 原本は正方形の画像なので、参考デザインの楕円比率（横 : 縦 ≒ 1.39 : 1）に
-     * 合わせて横方向だけ引き伸ばす。
-     */
-    logo: {
-        display: 'block',
-        width: 'clamp(120px, 26vw, 220px)',
-        height: 'auto',
-        aspectRatio: '1.39',
-        objectFit: 'fill' as const,
-        userSelect: 'none' as const,
-        pointerEvents: 'none' as const,
-    },
-    /** システム名（ロゴの下に 1 行で置く） */
-    title: {
-        color: '#1a1a1a',
-        // 17 文字（全角）が 1 行に収まる上限として 4.6vw を使う
-        // （左右の余白を含めても 100vw を超えない）
-        fontSize: 'clamp(14px, 4.6vw, 40px)',
-        fontWeight: 700,
-        lineHeight: 1.4,
-        letterSpacing: '0.01em',
-        textAlign: 'center' as const,
-        whiteSpace: 'nowrap' as const,
-    },
-} as const;
+interface LoginPageDatas {
 
-const P001: React.FC = () => (
-    <Box sx={p001Sx.page}>
-        <Box component="img" src={logoIcon} alt="新部品管理システム" sx={p001Sx.logo} />
-        <Box component="div" sx={p001Sx.title}>
-            新部品管理システム
-        </Box>
-    </Box>
-);
+}
+
+/** ログイン画面 */
+const P001: React.FC<LoginPageDatas> = () => {
+    const [loading, setLoading] = useState(false);
+    const notify = useNotify();
+
+    const navigate = useNavigate()
+
+
+    useEffect(() => {
+        const tempToken = sessionStorage.getItem('externalWarehouseToken')
+
+        if(tempToken){
+            navigate(HOME_ROUTE)
+        }
+    }, []);
+
+
+    const submitLogin = async (values: any) => {
+
+        setLoading(true)
+        try{
+            await authProvider.logSend(values)
+            notify('notify.common.send_success', { type: 'success' })
+            navigateP003()
+        }catch(e){
+            if(e instanceof Error){
+                notify(e.message, { type: 'error' })
+            }
+        }
+        setLoading(false)
+
+    };
+
+    const navigateP003 = () =>{
+        navigate('/login/verify/login')
+    }
+
+    // 直接ログイン（ユーザーID/パスワード検証 + トークン検証）
+    const submitDirectLogin = async (values: any) => {
+
+        setLoading(true)
+        try{
+            await authProvider.directLogin(values)
+            navigate(HOME_ROUTE)
+        }catch(e){
+            if(e instanceof Error){
+                notify(e.message, { type: 'error' })
+            }
+        }
+        setLoading(false)
+
+    };
+
+    return (
+        <LoginShell>
+            <SimpleForm
+                toolbar={false}
+                onSubmit={submitDirectLogin}
+                defaultValues={{ username: '', password: '' }}
+                mode="onSubmit"
+                reValidateMode="onChange"
+                // カード内側の余白（MUI CardContent 既定）は外して幅を外枠側で管理する
+                sx={{ width: '100%', padding: '0' }}
+            >
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: FLUID.fieldGap,
+                    width: '100%',
+                }}>
+                    <LabelInput
+                        source="username"
+                        label="ユーザID"
+                        type="text"
+                        validate={[required()]}
+                        sx={fluidInputSx}
+                    />
+
+                    <LabelInput
+                        source="password"
+                        label="パスワード"
+                        type="password"
+                        validate={[required()]}
+                        sx={fluidInputSx}
+                    />
+                </div>
+
+                <Box sx={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    width: '100%',
+                    marginTop: FLUID.actionMarginTop,
+                    flexDirection: 'column',
+                    gap: '10px',
+                }}>
+                    <Box sx={{ display: 'none' }}>
+                        <Button
+                            variant="contained"
+                            disabled={loading}
+                            sx={fluidLoginButtonSx}
+                            type="submit"
+                        >
+                            {loading ? (
+                                <CircularProgress size={19} thickness={3} sx={{ color: 'white' }} />
+                            ) : '認証コードを送信'}
+                        </Button>
+                    </Box>
+
+                    <Button
+                        variant="contained"
+                        disabled={loading}
+                        sx={fluidLoginButtonSx}
+                        type="submit"
+                    >
+                        {loading ? (
+                            <CircularProgress size={19} thickness={3} sx={{ color: 'white' }} />
+                        ) : 'ログイン'}
+                    </Button>
+                </Box>
+            </SimpleForm>
+        </LoginShell>
+    );
+};
 
 export default P001;
