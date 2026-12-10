@@ -290,11 +290,13 @@ function ResultGridInner<T extends { id: string | number }>(
                     onCellClicked={onCellClicked}
                 />
             </div>
-            {/* 行が無いときも1行分の高さを残す */}
+            {/* 行があるときは余白を足さない。行が無いときだけ1行分の高さを残す */}
             <style>{`
-                .result-grid .ag-center-cols-viewport,
-                .result-grid .ag-center-cols-clipper {
-                    min-height: ${rowHeight}px !important;
+                .result-grid .ag-layout-auto-height .ag-center-cols-viewport,
+                .result-grid .ag-layout-auto-height .ag-center-cols-container,
+                .result-grid .ag-layout-auto-height .ag-center-cols-clipper,
+                .result-grid .ag-layout-auto-height .ag-body-viewport {
+                    min-height: ${pageRows.length === 0 ? rowHeight : 0}px !important;
                 }
                 .result-grid .ag-overlay-no-rows-center > div {
                     padding: 0 !important;

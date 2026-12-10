@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
@@ -6,12 +6,6 @@ import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { SimpleForm, useNotify } from 'react-admin';
 import {
     Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogContentText,
-    DialogTitle,
     Modal,
     Paper,
     Table,
@@ -27,6 +21,7 @@ import { ColDef } from 'ag-grid-community';
 import { useNavigate } from 'react-router-dom';
 
 import CustomCard from '../compontent/CustomCard';
+import { useConfirmDialog } from '../compontent/ConfirmDialog';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
 import ResultGrid, { DEFAULT_PAGE_SIZE } from '../compontent/ResultGrid';
@@ -72,13 +67,17 @@ const normalizeChoiceValue = (value: any): string => {
     return normalized === undefined || normalized === null ? '' : String(normalized);
 };
 
+// 編集画面から戻った直後は、取得前の空一覧で表の下に空行が出ないよう前回の行を出す
+let locationListCache: LocationRow[] | null = null;
+
 const P601: React.FC = () => {
     const navigate = useNavigate();
     const { request } = useApiRequest();
     const isNarrow = useMediaQuery('(max-width: 900px)');
 
-    // 検索結果
-    const [rows, setRows] = useState<LocationRow[]>([]);
+    // 検索結果。戻る直後は前回の行を使い、空の1行を出さない
+    const [rows, setRows] = useState<LocationRow[]>(locationListCache ?? []);
+    const [listReady, setListReady] = useState(locationListCache != null);
     // ページング（一覧の切り分けは ResultGrid が行う）
     const [pageNum, setPageNum] = useState<number>(1);
     const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
@@ -89,8 +88,6 @@ const P601: React.FC = () => {
     const [refreshKey, setRefreshKey] = useState<number>(0);
     // 倉庫コンボボックス
     const [warehouseChoices, setWarehouseChoices] = useState<OptionItem[]>([]);
-    // 削除対象
-    const [deleteTarget, setDeleteTarget] = useState<LocationRow | null>(null);
     // インポート関連
     const [importFile, setImportFile] = useState<File | null>(null);
     const [filePath, setFilePath] = useState<string>('');
@@ -98,6 +95,7 @@ const P601: React.FC = () => {
     const [importErrorOpen, setImportErrorOpen] = useState<boolean>(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const notify = useNotify();
+    const { confirm, confirmDialog } = useConfirmDialog();
 
     /** 倉庫コンボボックスを取得する */
     useEffect(() => {
@@ -130,10 +128,14 @@ const P601: React.FC = () => {
                         memo: item.memo || '',
                         version: item.version,
                     }));
+                    locationListCache = list;
                     setRows(list);
                 }
+                setListReady(true);
             } catch (error) {
+                locationListCache = [];
                 setRows([]);
+                setListReady(true);
             }
         };
         fetchList();
@@ -157,22 +159,29 @@ const P601: React.FC = () => {
         setRefreshKey((key) => key + 1);
     };
 
-    /** 削除を確定する */
-    const handleConfirmDelete = async () => {
-        if (!deleteTarget) return;
+    /** 削除確認のあと、ロケ番を削除する */
+    const handleDelete = useCallback(async (row: LocationRow) => {
+        const accepted = await confirm({
+            title: '削除の確認',
+            message: `ロケ番「${row.locCd || ''}」を削除しますか？`,
+            confirmLabel: '削除',
+            confirmColor: 'error',
+        });
+        if (!accepted) {
+            return;
+        }
         try {
             const response = await request('post', 'api/master/location/delete', {
-                id: deleteTarget.id,
-                version: deleteTarget.version,
+                id: row.id,
+                version: row.version,
             });
-            setDeleteTarget(null);
             if (response?.code >= 200 && response?.code < 300) {
                 setRefreshKey((key) => key + 1);
             }
         } catch (error) {
-            setDeleteTarget(null);
+            // エラー通知は API 呼び出し側で表示する
         }
-    };
+    }, [confirm, request]);
 
     /** インポート対象ファイルを選択する */
     const handleSelectImportFile = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -222,7 +231,8 @@ const P601: React.FC = () => {
         }
     };
 
-    const columnDefs: ColDef<LocationRow>[] = [
+    // 確認框を開いても列定義を作り直さない。作り直すと表の高さが1行分伸びる
+    const columnDefs = useMemo<ColDef<LocationRow>[]>(() => [
         { headerName: '倉庫', field: 'whNm', flex: 1, minWidth: 140 },
         {
             headerName: 'ロケ番',
@@ -254,19 +264,20 @@ const P601: React.FC = () => {
                     </span>
                     <span
                         style={tableSx.linkFontColumn as React.CSSProperties}
-                        onClick={() => setDeleteTarget(params.data)}
+                        onClick={() => handleDelete(params.data)}
                     >
                         削除
                     </span>
                 </div>
             ),
         },
-    ];
+    ], [handleDelete, navigate]);
 
     return (
-        <PageContainer title={'ロケ番一覧'} titleUnderline bottomSpace>
+        <PageContainer title={'ロケ番一覧'} titleUnderline>
+            {confirmDialog}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <div style={sectionTitleStyle}>検索条件</div>
+                <div style={{ ...sectionTitleStyle, margin: '4px 0' }}>検索条件</div>
                 <button
                     style={buttonSx.button}
                     type="button"
@@ -311,8 +322,8 @@ const P601: React.FC = () => {
                     </div>
                 </SimpleForm>
 
-            {/* 一括登録エリア（P008と同じ配置） */}
-            <div style={bulkImportBarStyle}>
+            {/* 一括登録。上下の余白を詰め、画面全体のスクロールを出さない */}
+            <div style={{ ...bulkImportBarStyle, marginTop: '8px', marginBottom: '4px' }}>
                 <span style={{ fontWeight: 'bold' }}>一括登録</span>
                 <input
                     type="text"
@@ -358,13 +369,19 @@ const P601: React.FC = () => {
                 />
             </div>
 
-            {/* 検索結果一覧 */}
-            <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="検索結果一覧" border={false}>
-                <ResultGrid<LocationRow>
+            {/* 検索結果一覧。品目マスタと同じく行数で表を伸ばす */}
+            <CustomCard
+                plain
+                sx={{ width: '100%' }}
+                titleVariant={'body1'}
+                title="検索結果一覧"
+                border={false}
+                titleProps={{ sx: { margin: '4px 0 2px', padding: '0' } }}
+            >
+                {listReady && <ResultGrid<LocationRow>
                     columnDefs={columnDefs}
                     rowData={rows}
                     rowUniqueKey="id"
-                    rowHeight={38}
                     showResultSummary
                     showPageSize
                     showBottomPagination
@@ -376,33 +393,15 @@ const P601: React.FC = () => {
                         setPageNum(1);
                     }}
                     noRowsShow="該当するロケ番がありません。"
-                />
+                />}
             </CustomCard>
 
             {/* 操作ボタン */}
-            <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: '4px' }}>
                 <button style={buttonSx.backButton} type="button" onClick={() => navigate(-1)}>
                     戻る
                 </button>
             </div>
-
-            {/* 削除確認ダイアログ */}
-            <Dialog open={deleteTarget !== null} onClose={() => setDeleteTarget(null)}>
-                <DialogTitle>削除の確認</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        {`ロケ番「${deleteTarget?.locCd || ''}」を削除しますか？`}
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setDeleteTarget(null)} color="primary">
-                        キャンセル
-                    </Button>
-                    <Button onClick={handleConfirmDelete} color="primary" autoFocus>
-                        確定
-                    </Button>
-                </DialogActions>
-            </Dialog>
 
             {/* インポートエラー情報（P008と同じ表示） */}
             <Modal

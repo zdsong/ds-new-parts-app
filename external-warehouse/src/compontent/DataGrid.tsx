@@ -392,6 +392,8 @@ const DataGrid = forwardRef(
         ...(selectOnRowClick === false ? { suppressRowClickSelection: true } : {}),
         suppressColumnMove: true,
         suppressDragLeaveHidesColumns: true,
+        // 行のアニメーションで高さが1行分伸びたまま残ることがある
+        animateRows: false,
         // 編集モードのみ有効にするオプション群。
         // 参照専用の既存画面の挙動を変えないよう、editing=false では一切指定しない。
         ...(editing

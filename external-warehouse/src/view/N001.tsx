@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
-import { Box, Typography, CircularProgress } from '@mui/material';
+import { Box, CircularProgress } from '@mui/material';
 import { Button, SimpleForm, required, useNotify } from 'react-admin';
 import LabelInput from '../compontent/LabelInput';
 import LoginShell, { FLUID, fluidInputSx, fluidLoginButtonSx } from '../compontent/LoginShell';
 import { useNavigate } from 'react-router-dom';
 
 import {authProvider} from '../adapters/authProvider'
-import { font } from '../styles/commonSX'
 import { HOME_ROUTE } from '../utils/appRoutes'
 
 interface LoginPageDatas {
@@ -66,10 +65,6 @@ const N001: React.FC<LoginPageDatas> = () => {
         setLoading(false)
 
     };
-
-    const navigateP002 = () =>{
-        navigate('/login/send-email')
-    }
 
     return (
         <LoginShell>
@@ -137,16 +132,6 @@ const N001: React.FC<LoginPageDatas> = () => {
                             <CircularProgress size={19} thickness={3} sx={{ color: 'white' }} />
                         ) : 'ログイン'}
                     </Button>
-
-                    <Typography
-                        variant='body1'
-                        component="span"
-                        fontWeight='600'
-                        sx={{ ...font.loginLinkFont, fontSize: FLUID.inputFont }}
-                        onClick={()=>{navigateP002()}}
-                    >
-                        パスワードを忘れた方はこちら
-                    </Typography>
                 </Box>
             </SimpleForm>
         </LoginShell>

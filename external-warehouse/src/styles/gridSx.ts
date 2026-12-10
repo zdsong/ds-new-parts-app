@@ -21,8 +21,12 @@ export const gridStyles = `
     color: #ffffff !important;
   }
 
-  .ag-center-cols-viewport {
-    min-height: 350px !important;
+  /* 行数で高さが決まる一覧は、テーマの 150px や 350px の下限を使わない。下限があると表の下に空行が残る */
+  .ag-layout-auto-height .ag-center-cols-viewport,
+  .ag-layout-auto-height .ag-center-cols-container,
+  .ag-layout-auto-height .ag-center-cols-clipper,
+  .ag-layout-auto-height .ag-body-viewport {
+    min-height: 0 !important;
   }
 
   .ag-theme-alpine .ag-header-cell {

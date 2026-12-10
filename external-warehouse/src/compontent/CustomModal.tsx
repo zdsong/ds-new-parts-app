@@ -136,6 +136,8 @@ const CustomModal: React.FC<CustomModalProps> = ({
             maxWidth={maxWidth}
             fullWidth
             fullScreen={compact ? false : (fullScreen || isMobile)}
+            // 確認框は画面のスクロールバーを消さない。消すと一覧の幅が変わり、表の下に空行が出る
+            disableScrollLock={compact}
             hideBackdrop={compact}
             slotProps={{
                 paper: {
