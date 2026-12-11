@@ -111,7 +111,7 @@ const SCREEN_TITLES: Record<string, string> = {
 /** パスの先頭セグメント（AppBar の見出し用） */
 const routeNameOf = (pathname: string): string => pathname.replace(/^\/+/, '').split('/')[0].split('?')[0];
 
-const readMenuEntry = (): string => {
+export const readMenuEntry = (): string => {
   try {
     return sessionStorage.getItem(MENU_ENTRY_KEY) || '';
   } catch {

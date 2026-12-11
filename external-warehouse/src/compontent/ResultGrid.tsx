@@ -49,6 +49,8 @@ export interface ResultGridProps<T extends { id: string | number }> {
     showResultSummary?: boolean;
     /** 表示件数 */
     showPageSize?: boolean;
+    /** 表示件数の左に置く操作。検索結果行の右端に揃える */
+    headerActions?: React.ReactNode;
     /** 未指定時は PAGE_SIZE_CHOICES。特別な画面だけ渡す */
     pageSizeChoices?: number[];
     /** 表の上のページ切替 */
@@ -166,6 +168,7 @@ function ResultGridInner<T extends { id: string | number }>(
         noRowsShow = '該当するデータがありません。',
         showResultSummary = false,
         showPageSize = false,
+        headerActions,
         pageSizeChoices = PAGE_SIZE_CHOICES,
         showTopPagination = false,
         showBottomPagination = false,
@@ -226,7 +229,7 @@ function ResultGridInner<T extends { id: string | number }>(
 
     return (
         <div>
-            {(showResultSummary || showPageSize) && (
+            {(showResultSummary || showPageSize || headerActions != null) && (
                 <div style={resultHeaderStyle}>
                     {showResultSummary ? (
                         <div style={resultSummaryStyle}>
@@ -240,8 +243,11 @@ function ResultGridInner<T extends { id: string | number }>(
                     ) : (
                         <span />
                     )}
-                    {showPageSize && (
+                    {(showPageSize || headerActions != null) && (
                         <div style={pageSizeStyle}>
+                            {headerActions}
+                            {showPageSize && (
+                            <>
                             <Typography variant={'body2'} sx={{ fontSize: 13 }}>
                                 表示件数
                             </Typography>
@@ -260,6 +266,8 @@ function ResultGridInner<T extends { id: string | number }>(
                             <Typography variant={'body2'} sx={{ fontSize: 13 }}>
                                 件
                             </Typography>
+                            </>
+                            )}
                         </div>
                     )}
                 </div>

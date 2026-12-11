@@ -4,9 +4,9 @@ import MenuIcon from '@mui/icons-material/Menu';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import Logout from '@mui/icons-material/Logout';
 import { useLogout } from 'react-admin';
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { usePopupControl } from './usePopupMutex';
-import { markMenuTrailEntry } from './MenuTrail';
+import { markMenuTrailEntry, readMenuEntry } from './MenuTrail';
 import Close from '@mui/icons-material/Close';
 import { MenuSettingsButton } from './MenuSettings';
 import { resolveInitialMenuDock, saveMenuDock } from '../styles/themeVars';
@@ -75,6 +75,24 @@ const sxStyles = {
       color: 'var(--mui-menu-child-text)',
     },
     '&:hover': { backgroundColor: 'var(--mui-menu-child-hover)' },
+  },
+  // 表示中の画面。文字の大きさは変えず、テーマ色を薄く敷く
+  selectedMenuItem: {
+    backgroundColor: 'color-mix(in srgb, var(--mui-page-header-color) 18%, white)',
+    '& .MuiListItemText-primary': {
+      color: 'var(--mui-menu-child-text)',
+      fontWeight: 400,
+      fontSize: '14px',
+    },
+    '&:hover': {
+      backgroundColor: 'color-mix(in srgb, var(--mui-page-header-color) 26%, white)',
+    },
+    '&.Mui-selected': {
+      backgroundColor: 'color-mix(in srgb, var(--mui-page-header-color) 18%, white)',
+    },
+    '&.Mui-selected:hover': {
+      backgroundColor: 'color-mix(in srgb, var(--mui-page-header-color) 26%, white)',
+    },
   },
   // 展開した子メニューのまとまり。幅いっぱいにスタイル色を敷く
   childGroup: {
@@ -189,9 +207,10 @@ const MenuNode: React.FC<{
   isRootLevel: boolean;
   depth: number;
   expandName: string;
+  activeName: string;
   openName: string | null;
   onToggle: (name: string) => void;
-}> = ({ item, onClose, navigate, isRootLevel, depth, expandName, openName, onToggle }) => {
+}> = ({ item, onClose, navigate, isRootLevel, depth, expandName, activeName, openName, onToggle }) => {
   // 同じ階層では 1 つだけ開く（アコーディオン動作）
   const isOpen = openName === item.name;
 
@@ -221,6 +240,7 @@ const MenuNode: React.FC<{
               isRootLevel={false}
               depth={depth + 1}
               expandName={expandName}
+              activeName={activeName}
             />
           </Box>
         </Collapse>
@@ -230,8 +250,10 @@ const MenuNode: React.FC<{
 
   // 子メニューが存在しない場合
   const isDirectory = item.meta?.menuType === 'M';
+  const isCurrent = !isDirectory && item.name === activeName;
   return (
     <MenuItem
+      selected={isCurrent}
       onClick={() => {
         // ディレクトリは展開専用のため画面遷移しない
         if (!isDirectory && item.name) {
@@ -241,7 +263,10 @@ const MenuNode: React.FC<{
         }
         onClose();
       }}
-      sx={isRootLevel ? sxStyles.rootMenuItem : { ...sxStyles.childMenuItem, pl: 3.5 + (depth - 1) * 1.5 }}
+      sx={{
+        ...(isRootLevel ? sxStyles.rootMenuItem : { ...sxStyles.childMenuItem, pl: 3.5 + (depth - 1) * 1.5 }),
+        ...(isCurrent ? sxStyles.selectedMenuItem : {}),
+      }}
     >
       <div style={{ display: 'flex', alignItems: 'center'}}>
         {renderMenuIcon(item.icon)}
@@ -259,12 +284,15 @@ const RecursiveMenuItems: React.FC<{
   isRootLevel?: boolean;
   depth?: number;
   expandName?: string;
-}> = ({ items, onClose, navigate, isRootLevel = true, depth = 0, expandName = '' }) => {
+  activeName?: string;
+}> = ({ items, onClose, navigate, isRootLevel = true, depth = 0, expandName = '', activeName = '' }) => {
   // 同じ階層で開いている項目名（アコーディオン動作のため 1 つだけ保持）
-  // パンくずの親メニューから開いたときは、その経路上の項目を初期展開する
+  // 表示中の画面、またはパンくずから開いた親を初期展開する
   const initialOpen = React.useMemo(
-    () => items.find((item) => !!item.children?.length && menuContains(item, expandName))?.name ?? null,
-    [items, expandName],
+    () => items.find((item) =>
+      !!item.children?.length && (menuContains(item, activeName) || menuContains(item, expandName))
+    )?.name ?? null,
+    [items, expandName, activeName],
   );
   const [openName, setOpenName] = useState<string | null>(initialOpen);
 
@@ -288,6 +316,7 @@ const RecursiveMenuItems: React.FC<{
           isRootLevel={isRootLevel}
           depth={depth}
           expandName={expandName}
+          activeName={activeName}
           openName={openName}
           onToggle={handleToggle}
         />
@@ -302,11 +331,12 @@ const MenuPanelBody: React.FC<{
   navigate: (path: string) => void;
   onClose: () => void;
   expandName: string;
+  activeName: string;
   docked: boolean;
   onSetDocked: (value: boolean) => void;
   onDismiss: () => void;
   onLogout: () => void;
-}> = ({ menuItems, navigate, onClose, expandName, docked, onSetDocked, onDismiss, onLogout }) => {
+}> = ({ menuItems, navigate, onClose, expandName, activeName, docked, onSetDocked, onDismiss, onLogout }) => {
   return (
     <Box
       sx={{
@@ -336,7 +366,13 @@ const MenuPanelBody: React.FC<{
         </Box>
       </Box>
       <Box sx={sxStyles.menuContent}>
-        <RecursiveMenuItems items={menuItems} onClose={onClose} navigate={navigate} expandName={expandName} />
+        <RecursiveMenuItems
+          items={menuItems}
+          onClose={onClose}
+          navigate={navigate}
+          expandName={expandName}
+          activeName={activeName}
+        />
       </Box>
       <Divider sx={sxStyles.divider} />
       <Box
@@ -361,8 +397,15 @@ const MenuPanelBody: React.FC<{
 };
 
 // カスタムAppBarメニューコンポーネント
+/** パスから画面 ID を取り出す */
+const screenIdOfPath = (pathname: string): string => {
+  const parts = pathname.split('/').filter(Boolean);
+  return [...parts].reverse().find((part) => /^[A-Za-z]+[0-9]+$/.test(part)) || parts[0] || '';
+};
+
 export const CustomAppBarMenu: React.FC<MenuConfigProps> = ({menuItems}) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const logout = useLogout();
   const menuRef = useRef<HTMLDivElement>(null);
   const { activePopup, setActivePopup, closeAllPopups, PopupParam, setPopupParam } = usePopupControl();
@@ -371,6 +414,12 @@ export const CustomAppBarMenu: React.FC<MenuConfigProps> = ({menuItems}) => {
   const [docked, setDocked] = useState<boolean>(() => resolveInitialMenuDock());
   // パンくずの親メニューから開いたときは、その項目を展開する
   const expandName = (isMenuOpen || docked) && PopupParam?.expandName ? String(PopupParam.expandName) : '';
+  // 表示中の画面に対応するメニュー。詳細画面は、メニューから開いた一覧を選ぶ
+  const screenId = screenIdOfPath(location.pathname);
+  const entryName = readMenuEntry();
+  const activeName = menuItems.some((item) => menuContains(item, screenId))
+    ? screenId
+    : (menuItems.some((item) => menuContains(item, entryName)) ? entryName : screenId);
   // 右側に固定している間は、項目を選んでも閉じない
   const handleItemClose = () => {
     if (docked) return;
@@ -434,6 +483,7 @@ export const CustomAppBarMenu: React.FC<MenuConfigProps> = ({menuItems}) => {
           navigate={navigate}
           onClose={handleItemClose}
           expandName={expandName}
+          activeName={activeName}
           docked={false}
           onSetDocked={setDocked}
           onDismiss={closeAllPopups}
@@ -447,6 +497,7 @@ export const CustomAppBarMenu: React.FC<MenuConfigProps> = ({menuItems}) => {
             navigate={navigate}
             onClose={handleItemClose}
             expandName={expandName}
+            activeName={activeName}
             docked
             onSetDocked={setDocked}
             onDismiss={() => setDocked(false)}

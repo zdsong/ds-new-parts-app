@@ -123,6 +123,8 @@ const notifyMessages = {
         select_warehouse: '保管倉庫を選択してください。',
         select_type: '関係タイプを1つ以上選択してください。',
         select_user: 'ユーザーを選択してください。',
+        no_change: '変更された関係タイプがありません。',
+        saved: '関係タイプを保存しました。',
     },
 };
 

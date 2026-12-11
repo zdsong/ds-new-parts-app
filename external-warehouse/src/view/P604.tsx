@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 
-import { SimpleForm } from 'react-admin';
+import { SimpleForm, useNotify } from 'react-admin';
 import {
     Button,
     Checkbox,
@@ -28,6 +28,7 @@ import { buttonSx, formSx, tableSx, choiceMarkSx, outlineButtonStyle, searchButt
  * ユーザー倉庫関係一覧（P604）
  *
  * ロケ番一覧と同じ配置で検索し、新規・修正は別画面へ遷移する。
+ * 一覧の関係タイプはチェックでき、設定でユーザー倉庫関係へ保存する。
  */
 
 /** 関係タイプ1件（楽観ロック用） */
@@ -86,8 +87,11 @@ const toTypeList = (value: any): string[] => {
 
 const P604: React.FC = () => {
     const navigate = useNavigate();
+    const notify = useNotify();
     const { request } = useApiRequest();
     const isNarrow = useMediaQuery('(max-width: 900px)');
+    // 取得時点の関係タイプ。設定では変更された行だけ保存する
+    const loadedTypesRef = useRef<Record<string, string>>({});
 
     const [rows, setRows] = useState<RelationRow[]>([]);
     const [pageNum, setPageNum] = useState<number>(1);
@@ -138,6 +142,9 @@ const P604: React.FC = () => {
                         relationTypes: item.relationTypes || [],
                         typeRows: item.typeRows || [],
                     }));
+                    loadedTypesRef.current = Object.fromEntries(
+                        list.map((row) => [row.id, [...row.relationTypes].sort().join(',')])
+                    );
                     setRows(list);
                 }
             } catch (error) {
@@ -169,6 +176,52 @@ const P604: React.FC = () => {
     /** 修正画面へ遷移する */
     const openEdit = (row: RelationRow) => {
         navigate('/P606', { state: { row } });
+    };
+
+    /** 一覧上の関係タイプを付け外しする。保存は設定ボタンで行う */
+    const toggleRelationType = useCallback((rowId: string, typeKey: string, checked: boolean) => {
+        setRows((current) => current.map((row) => {
+            if (row.id !== rowId) {
+                return row;
+            }
+            const nextTypes = checked
+                ? Array.from(new Set([...row.relationTypes, typeKey]))
+                : row.relationTypes.filter((type) => type !== typeKey);
+            return { ...row, relationTypes: nextTypes };
+        }));
+    }, []);
+
+    /** 変更した行の関係タイプをユーザー倉庫関係へ保存する */
+    const handleConfigure = async () => {
+        const changed = rows.filter((row) =>
+            loadedTypesRef.current[row.id] !== [...row.relationTypes].sort().join(',')
+        );
+        if (changed.length === 0) {
+            notify('notify.userRelation.no_change', { type: 'warning' });
+            return;
+        }
+        if (changed.some((row) => row.relationTypes.length === 0)) {
+            notify('notify.userRelation.select_type', { type: 'warning' });
+            return;
+        }
+        try {
+            for (const row of changed) {
+                const response = await request('post', 'api/master/userRelation', {
+                    userName: row.userName,
+                    whCd: row.whCd,
+                    relationTypes: row.relationTypes,
+                    typeRows: row.typeRows,
+                }, {}, false, false);
+                if (!(response?.code >= 200 && response?.code < 300)) {
+                    notify(response?.message || 'notify.userRelation.select_type', { type: 'error' });
+                    return;
+                }
+            }
+            notify('notify.userRelation.saved', { type: 'success' });
+            setRefreshKey((key) => key + 1);
+        } catch (error) {
+            // エラー通知は API 呼び出し側で表示する
+        }
     };
 
     /** 削除を確定する */
@@ -209,22 +262,25 @@ const P604: React.FC = () => {
             headerName: 'タイプ',
             field: 'relationTypes',
             flex: 2,
-            minWidth: 280,
+            minWidth: 360,
             sortable: false,
+            wrapText: true,
+            cellStyle: { lineHeight: '1.2', alignItems: 'center' },
             cellRenderer: (params: any) => {
                 const checked: string[] = params.data?.relationTypes || [];
                 return (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', height: '100%' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 12px', padding: '4px 0' }}>
                         {relationTypeOptions.map((option) => (
                             <label
                                 key={option.key}
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap', fontSize: '14px', lineHeight: 1.2 }}
+                                onClick={(event) => event.stopPropagation()}
                             >
                                 <Checkbox
                                     size="small"
-                                    sx={{ ...choiceMarkSx, pointerEvents: 'none' }}
+                                    sx={choiceMarkSx}
                                     checked={checked.includes(option.key)}
-                                    tabIndex={-1}
+                                    onChange={(event) => toggleRelationType(params.data.id, option.key, event.target.checked)}
                                 />
                                 {option.value}
                             </label>
@@ -255,7 +311,10 @@ const P604: React.FC = () => {
                 </div>
             ),
         },
-    ], [relationTypeOptions]);
+    ], [relationTypeOptions, toggleRelationType]);
+
+    // 関係タイプが多いときは折り返して行を高くする
+    const typeRowHeight = Math.max(38, Math.ceil(Math.max(relationTypeOptions.length, 1) / 3) * 30 + 8);
 
     const choiceSx = {
         height: 'auto',
@@ -272,16 +331,7 @@ const P604: React.FC = () => {
 
     return (
         <PageContainer title={'ユーザー倉庫関係一覧'} titleUnderline bottomSpace>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <div style={sectionTitleStyle}>検索条件</div>
-                <button
-                    style={buttonSx.button}
-                    type="button"
-                    onClick={() => navigate('/P605')}
-                >
-                    新規追加
-                </button>
-            </div>
+            <div style={sectionTitleStyle}>検索条件</div>
                 <SimpleForm
                     key={formVersion}
                     sx={formSx.formContainer}
@@ -336,9 +386,19 @@ const P604: React.FC = () => {
                     columnDefs={columnDefs}
                     rowData={rows}
                     rowUniqueKey="id"
-                    rowHeight={38}
+                    rowHeight={typeRowHeight}
                     showResultSummary
                     showPageSize
+                    headerActions={
+                        <>
+                            <button style={buttonSx.button} type="button" onClick={handleConfigure}>
+                                設定
+                            </button>
+                            <button style={buttonSx.button} type="button" onClick={() => navigate('/P605')}>
+                                新規追加
+                            </button>
+                        </>
+                    }
                     showBottomPagination
                     page={pageNum}
                     pageSize={pageSize}
