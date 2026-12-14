@@ -140,26 +140,6 @@ export const menuEndpointMap: Record<string, MenuEndpointConfig> = {
       { key: 'status', label: '状態' },
     ],
   },
-  'system/category': {
-    endpoint: '/api/system/category/list',
-    columns: [
-      { key: 'id', label: 'ID' },
-      { key: 'category_id', label: 'カテゴリID' },
-      { key: 'category_name', label: 'カテゴリ名' },
-      { key: 'category_type', label: 'カテゴリ種別' },
-      { key: 'discontinued_flg', label: '廃止フラグ' },
-    ],
-  },
-  'crm/farmer/message': {
-    endpoint: '/api/system/message/list',
-    columns: [
-      { key: 'id', label: 'ID' },
-      { key: 'farmer_id', label: '農家ID' },
-      { key: 'messages', label: 'メッセージ' },
-      { key: 'send_time', label: '送信日時' },
-      { key: 'read_status', label: '既読状態' },
-    ],
-  },
   'system/version': {
     endpoint: '/api/system/version',
   },

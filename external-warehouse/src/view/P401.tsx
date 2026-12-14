@@ -178,6 +178,8 @@ const P401: React.FC = () => {
 
     // 基本情報（フォームの初期値）
     const [formData, setFormData] = useState<MoveRequestForm>(createEmptyForm);
+    // 品目追加の前に必須とする移動先
+    const [destWhCd, setDestWhCd] = useState('');
     // フォームを初期値で再描画するための世代番号
     const [formVersion, setFormVersion] = useState(0);
     // 品目明細（画面初期化時は空）
@@ -374,8 +376,12 @@ const P401: React.FC = () => {
         [addedWhCd]
     );
 
-    /** 品目検索モーダルを開く */
+    /** 品目検索モーダルを開く。移動先が未選択のときは開かない */
     const handleOpenItemModal = () => {
+        if (!destWhCd) {
+            notify('notify.transfer.select_destination', { type: 'warning' });
+            return;
+        }
         const condition: SearchCondition = {
             storageLocation: resolveSearchWhCd(SOURCE_WH_CD),
             itemTypes: [],
@@ -453,6 +459,7 @@ const P401: React.FC = () => {
         setFormData(createEmptyForm());
         setFormVersion((version) => version + 1);
         setDetails([]);
+        setDestWhCd('');
     };
 
     /** 入力を空にする */
@@ -587,6 +594,7 @@ const P401: React.FC = () => {
                             source="destWarehouse"
                             label="移動先"
                             choices={warehouseOptions}
+                            onChange={(value) => setDestWhCd(normalizeChoiceValue(value))}
                         />
                         <FormInput
                             type={'input-date'}
