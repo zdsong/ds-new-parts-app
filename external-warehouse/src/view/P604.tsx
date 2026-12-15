@@ -14,7 +14,7 @@ import {
     DialogTitle,
     useMediaQuery,
 } from '@mui/material';
-import { ColDef } from 'ag-grid-community';
+import { CellStyle, ColDef } from 'ag-grid-community';
 import { useNavigate } from 'react-router-dom';
 
 import CustomCard from '../compontent/CustomCard';
@@ -242,7 +242,7 @@ const P604: React.FC = () => {
         }
     };
 
-    const columnDefs: ColDef<RelationRow>[] = useMemo(() => [
+    const columnDefs: ColDef<RelationRow>[] = useMemo<ColDef<RelationRow>[]>(() => [
         {
             headerName: 'ユーザー名',
             field: 'nickName',
@@ -265,7 +265,7 @@ const P604: React.FC = () => {
             minWidth: 360,
             sortable: false,
             wrapText: true,
-            cellStyle: { lineHeight: '1.2', alignItems: 'center' },
+            cellStyle: { lineHeight: '1.2', alignItems: 'center' } as CellStyle,
             cellRenderer: (params: any) => {
                 const checked: string[] = params.data?.relationTypes || [];
                 return (
@@ -293,7 +293,7 @@ const P604: React.FC = () => {
         {
             headerName: '操作',
             width: 150,
-            cellStyle: { justifyContent: 'center' },
+            cellStyle: { justifyContent: 'center' } as CellStyle,
             cellRenderer: (params: any) => (
                 <div style={{ display: 'flex', gap: '14px' }}>
                     <span
