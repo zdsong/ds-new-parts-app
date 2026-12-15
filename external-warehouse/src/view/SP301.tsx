@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
 import { SimpleForm, useNotify } from 'react-admin';
 import { useLocation, useNavigate } from 'react-router-dom';
+import DeliveryNoteScan from '../compontent/DeliveryNoteScan';
 import FormInput from '../compontent/FormInput';
 import SpQuantityInput from '../compontent/SpQuantityInput';
 import useApiRequest from '../adapters/apiUtil';
@@ -138,6 +139,7 @@ const SP301: React.FC = () => {
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [submitting, setSubmitting] = useState(false);
+    const [scanOpen, setScanOpen] = useState(false);
 
     /** 品目区分の表示名 */
     const categoryLabel =
@@ -201,12 +203,16 @@ const SP301: React.FC = () => {
         setFormKey((key) => key + 1);
     };
 
-    /** 品目 CD で品目を読む */
-    const lookupItem = async () => {
-        const code = itemCode.trim();
+    /** 品目 CD で品目を読む。納品書の読み取り結果を渡したときも同じ */
+    const lookupItem = async (codeValue?: string) => {
+        const code = (codeValue ?? itemCode).trim();
         if (!code) {
             notify('品目CDを入力してください', { type: 'warning' });
             return;
+        }
+        if (codeValue !== undefined) {
+            setItemCode(code);
+            setFormKey((key) => key + 1);
         }
         try {
             const result = await request(
@@ -220,7 +226,9 @@ const SP301: React.FC = () => {
             const rows: ItemMaster[] = result?.rows || [];
             const matched = rows.find((row) => row.itemCode === code) || rows[0];
             if (!matched) {
-                notify('品目が見つかりません', { type: 'warning' });
+                setItemName('');
+                setDetail(undefined);
+                notify('品目が見つかりません。品目CDを確認してください', { type: 'warning' });
                 return;
             }
             applyItem(matched);
@@ -493,7 +501,7 @@ const SP301: React.FC = () => {
     return (
         <Box sx={spSx.page}>
             <Box sx={spSx.titleBar}>
-                <label style={spSx.title}>パレット番号管理</label>
+                <label style={spSx.title}>{scanOpen ? '部品納品書スキャン' : 'パレット番号管理'}</label>
             </Box>
             {confirmed && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -594,7 +602,17 @@ const SP301: React.FC = () => {
                 </Box>
             )}
 
-            {!confirmed && (
+            {!confirmed && scanOpen && (
+                <DeliveryNoteScan
+                    onClose={() => setScanOpen(false)}
+                    onAdd={(code) => {
+                        setScanOpen(false);
+                        lookupItem(code);
+                    }}
+                />
+            )}
+
+            {!confirmed && !scanOpen && (
             <Box sx={spSx.card}>
                 <SimpleForm
                     key={`${formKey}-${categoryLabel}`}
@@ -624,9 +642,16 @@ const SP301: React.FC = () => {
                                 <button
                                     type="button"
                                     style={{ ...spSx.smallButton, marginLeft: 0 }}
-                                    onClick={lookupItem}
+                                    onClick={() => lookupItem()}
                                 >
                                     読取
+                                </button>
+                                <button
+                                    type="button"
+                                    style={{ ...spSx.smallButton, marginLeft: 0 }}
+                                    onClick={() => setScanOpen(true)}
+                                >
+                                    納品書
                                 </button>
                                 <span style={{ flex: 1 }} />
                                 <button type="button" style={spSx.smallButton} onClick={handleSearchItem}>
