@@ -12,26 +12,28 @@ interface FrameBox {
 interface DeliveryNoteScanProps {
     onClose: () => void;
     onAdd: (text: string) => void;
+    result: string;
+    onResultChange: (text: string) => void;
 }
 
 /**
  * 納品書の1行を枠で切り、サーバーへ送って読む。
  * 辞書はサーバー側にあり、この画面では画像だけを送る。
  */
-const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd }) => {
+const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd, result, onResultChange }) => {
     const { request } = useApiRequest();
     const videoRef = useRef<HTMLVideoElement>(null);
     const imageRef = useRef<HTMLImageElement>(null);
     const viewRef = useRef<HTMLDivElement>(null);
     const frameRef = useRef<HTMLDivElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
+    const stillUrlRef = useRef('');
+    const [stillUrl, setStillUrl] = useState('');
     const streamRef = useRef<MediaStream | null>(null);
     const dragRef = useRef<{ mode: string; x: number; y: number; origin: FrameBox } | null>(null);
     const [ready, setReady] = useState(false);
     const [reading, setReading] = useState(false);
     const [cameraError, setCameraError] = useState('');
-    const [result, setResult] = useState('');
-    const [stillUrl, setStillUrl] = useState('');
     const [frame, setFrame] = useState<FrameBox>({ left: 4, top: 36, width: 92, height: 16 });
     const [scanMode, setScanMode] = useState<'part' | 'all'>('part');
 
@@ -68,12 +70,22 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd }) =
             stopped = true;
             streamRef.current?.getTracks().forEach((track) => track.stop());
             streamRef.current = null;
+            if (stillUrlRef.current) {
+                URL.revokeObjectURL(stillUrlRef.current);
+                stillUrlRef.current = '';
+            }
         };
     }, []);
 
-    useEffect(() => () => {
-        if (stillUrl) URL.revokeObjectURL(stillUrl);
-    }, [stillUrl]);
+    /** この画面を開いている間だけ写真を出す。閉じたら捨て、読み取り文字は残す */
+    const showStill = (url: string) => {
+        if (stillUrlRef.current) {
+            URL.revokeObjectURL(stillUrlRef.current);
+        }
+        stillUrlRef.current = url;
+        setStillUrl(url);
+        onResultChange('');
+    };
 
     /** 枠の位置を、表示されている画像の上の切り出し範囲に換算する */
     const cropFrame = (source: CanvasImageSource, sourceWidth: number, sourceHeight: number) => {
@@ -174,52 +186,22 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd }) =
         dragRef.current = null;
     };
 
-    /** 画面の向き。iPhone は 90 / 270、古い Safari は 90 / -90 */
-    const screenAngle = () => {
-        const modern = window.screen?.orientation?.angle;
-        if (typeof modern === 'number') return modern;
-        const legacy = (window as Window & { orientation?: number }).orientation;
-        if (typeof legacy !== 'number') return 0;
-        return legacy < 0 ? legacy + 360 : legacy;
-    };
-
     /**
-     * 全体は、画面で見えている向きのまま送る。
-     * 横画面でもカメラの生データが縦のままなので、そのときだけ回す。
+     * 画面に見えている画素をそのまま送る。ここで回すと枠の位置がずれ、精度が落ちる。
+     * 部分は枠の中だけ。全体は画面全体。
      */
-    const capturePage = (source: CanvasImageSource, sourceWidth: number, sourceHeight: number) => {
+    const captureSource = (source: CanvasImageSource, sourceWidth: number, sourceHeight: number) => {
+        if (scanMode === 'part') {
+            return cropFrame(source, sourceWidth, sourceHeight);
+        }
         if (sourceWidth < 8 || sourceHeight < 8) return null;
         const canvas = document.createElement('canvas');
+        canvas.width = sourceWidth;
+        canvas.height = sourceHeight;
         const context = canvas.getContext('2d');
         if (!context) return null;
-        const screenLandscape = window.innerWidth > window.innerHeight;
-        const framePortrait = sourceHeight > sourceWidth;
-        if (!screenLandscape || !framePortrait) {
-            canvas.width = sourceWidth;
-            canvas.height = sourceHeight;
-            context.drawImage(source, 0, 0, sourceWidth, sourceHeight);
-            return canvas;
-        }
-        canvas.width = sourceHeight;
-        canvas.height = sourceWidth;
-        const angle = screenAngle();
-        if (angle === 270) {
-            context.transform(0, -1, 1, 0, 0, sourceWidth);
-        } else {
-            context.transform(0, 1, -1, 0, sourceHeight, 0);
-        }
         context.drawImage(source, 0, 0, sourceWidth, sourceHeight);
         return canvas;
-    };
-
-    /** 全体は写真そのもの。部分は、画面と同じ向きにしてから枠の中だけ */
-    const captureSource = (source: CanvasImageSource, sourceWidth: number, sourceHeight: number) => {
-        const page = capturePage(source, sourceWidth, sourceHeight);
-        if (!page) return null;
-        if (scanMode === 'part') {
-            return cropFrame(page, page.width, page.height);
-        }
-        return page;
     };
 
     /** 納品書全体は長辺を抑えて送る */
@@ -249,7 +231,7 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd }) =
             form.append('file', blob, 'note.jpg');
             const response = await request('post', 'api/item/delivery-note', form, { mode: scanMode }, true, false);
             const text = typeof response?.data === 'string' ? response.data.trim() : '';
-            setResult(text);
+            onResultChange(text);
             if (!text) {
                 setCameraError(scanMode === 'all'
                     ? '品番を読み取れませんでした。品番の行が横になるように、納品書全体を撮り直してください。'
@@ -264,6 +246,7 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd }) =
     };
 
     const readFromVideo = async () => {
+        onResultChange('');
         const still = imageRef.current;
         if (still && still.naturalWidth > 0) {
             const canvas = captureSource(still, still.naturalWidth, still.naturalHeight);
@@ -279,11 +262,9 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd }) =
         if (canvas) await readCanvas(scanMode === 'all' ? fitPage(canvas) : shrink(canvas));
     };
 
-    /** 写真は表示するだけ。読むのは枠を合わせてから */
+    /** 新しい写真に差し替える。前の読み取り文字は捨てる */
     const readFromFile = (file: File) => {
-        if (stillUrl) URL.revokeObjectURL(stillUrl);
-        setStillUrl(URL.createObjectURL(file));
-        setResult('');
+        showStill(URL.createObjectURL(file));
         setCameraError('');
     };
 
@@ -293,14 +274,14 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd }) =
                 <button
                     type="button"
                     style={{ ...(scanMode === 'part' ? spSx.primaryButton : spSx.secondaryButton), flex: 1, maxWidth: 'none' }}
-                    onClick={() => { setScanMode('part'); setResult(''); setCameraError(''); }}
+                    onClick={() => { setScanMode('part'); setCameraError(''); }}
                 >
                     部分
                 </button>
                 <button
                     type="button"
                     style={{ ...(scanMode === 'all' ? spSx.primaryButton : spSx.secondaryButton), flex: 1, maxWidth: 'none' }}
-                    onClick={() => { setScanMode('all'); setResult(''); setCameraError(''); }}
+                    onClick={() => { setScanMode('all'); setCameraError(''); }}
                 >
                     全体
                 </button>
@@ -450,7 +431,7 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd }) =
                 <span style={spSx.fieldLabel}>読み取り結果</span>
                 <textarea
                     value={result}
-                    onChange={(event) => setResult(event.target.value)}
+                    onChange={(event) => onResultChange(event.target.value)}
                     style={{ width: '100%', height: scanMode === 'all' ? '120px' : '64px', resize: 'vertical', fontSize: '16px', boxSizing: 'border-box' }}
                 />
                 {scanMode === 'all' && result.split('\n').map((line) => line.trim()).filter(Boolean).map((code, index) => (

@@ -140,6 +140,8 @@ const SP301: React.FC = () => {
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [scanOpen, setScanOpen] = useState(false);
+    /** 閉じたあとも残すのは読み取り文字だけ。写真は残さない */
+    const [scanResult, setScanResult] = useState('');
 
     /** 品目区分の表示名 */
     const categoryLabel =
@@ -604,6 +606,8 @@ const SP301: React.FC = () => {
 
             {!confirmed && scanOpen && (
                 <DeliveryNoteScan
+                    result={scanResult}
+                    onResultChange={setScanResult}
                     onClose={() => setScanOpen(false)}
                     onAdd={(code) => {
                         setScanOpen(false);
