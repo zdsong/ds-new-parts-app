@@ -93,6 +93,12 @@ import SpReceivingHistoryList from './view/LOD-04/sp/LOD-04-1';
 import LOD_04_3 from './view/LOD-04/sp/LOD-04-3';
 import PcReceivingHistoryDetail from './view/LOD-04/pc/LOD-04-5';
 import SpReceivingHistoryDetail from './view/LOD-04/sp/LOD-04-5';
+import PcReceivingTaskList from './view/LOD-03/pc/LOD-03-1';
+import SpReceivingTaskList from './view/LOD-03/sp/LOD-03-1';
+import PcInboundMoveTaskList from './view/LOD-03/pc/LOD-03-3';
+import SpInboundMoveTaskList from './view/LOD-03/sp/LOD-03-3';
+import PcOutboundMoveTaskList from './view/LOD-03/pc/LOD-03-5';
+import SpOutboundMoveTaskList from './view/LOD-03/sp/LOD-03-5';
 import { useIsMobile } from './utils/deviceUtil';
 
 
@@ -164,6 +170,24 @@ const ReceivingHistoryListRoute = () => {
 const ReceivingHistoryDetailRoute = () => {
   const isMobile = useIsMobile();
   return isMobile ? <SpReceivingHistoryDetail /> : <PcReceivingHistoryDetail />;
+};
+
+/** 受入依頼一覧。端末幅で PC／SP を切り替える */
+const ReceivingTaskListRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <SpReceivingTaskList /> : <PcReceivingTaskList />;
+};
+
+/** 移動依頼(入庫)一覧。端末幅で PC／SP を切り替える */
+const InboundMoveTaskListRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <SpInboundMoveTaskList /> : <PcInboundMoveTaskList />;
+};
+
+/** 移動依頼(出庫)一覧。端末幅で PC／SP を切り替える */
+const OutboundMoveTaskListRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <SpOutboundMoveTaskList /> : <PcOutboundMoveTaskList />;
 };
 
 const RequireAuth = () => {
@@ -286,6 +310,11 @@ const App = () => {
               <Route path="/PCD-03-1" element={<PCD_03_1 />} />
               <Route path="/PCD-03-2" element={<PCD_03_2 />} />
               <Route path="/PCD-03-3" element={<PCD_03_3 />} />
+
+              {/* タスク管理：受入依頼・移動依頼の一覧。検索 popup は画面から開く */}
+              <Route path="/LOD-03-1" element={<ReceivingTaskListRoute />} />
+              <Route path="/LOD-03-3" element={<InboundMoveTaskListRoute />} />
+              <Route path="/LOD-03-5" element={<OutboundMoveTaskListRoute />} />
 
               {/* 受入管理：履歴一覧・登録・詳細／編集。popup は画面から開く */}
               <Route path="/LOD-04-1" element={<ReceivingHistoryListRoute />} />
