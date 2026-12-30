@@ -122,7 +122,7 @@ const PCD_03_1: React.FC = () => {
 
     /** 受入依頼番号から詳細を開く */
     const handleOpenDetail = (row: ReceivingRequest) => {
-        navigate('/PCD-03-3-1', { state: { requestNo: row.requestNo } });
+        navigate('/PCD-03-3', { state: { requestNo: row.requestNo } });
     };
 
     const columnDefs = useMemo<ColDef<ReceivingRequest>[]>(

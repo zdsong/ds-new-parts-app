@@ -66,8 +66,7 @@ import S091 from './view/system/S091';
 import S095 from './view/system/S095';
 import PCD_03_1 from './view/PCD-03/pc/PCD-03-1';
 import PCD_03_2 from './view/PCD-03/pc/PCD-03-2';
-import PCD_03_3_1 from './view/PCD-03/pc/PCD-03-3-1';
-import PCD_03_3_2 from './view/PCD-03/pc/PCD-03-3-2';
+import PCD_03_3 from './view/PCD-03/pc/PCD-03-3';
 import PCD_04_1 from './view/PCD-04/pc/PCD-04-1';
 import PCD_04_5 from './view/PCD-04/pc/PCD-04-5';
 import PCD_04_4 from './view/PCD-04/pc/PCD-04-4';
@@ -269,8 +268,7 @@ const App = () => {
               {/* 受入依頼：一覧・登録・詳細・編集 */}
               <Route path="/PCD-03-1" element={<PCD_03_1 />} />
               <Route path="/PCD-03-2" element={<PCD_03_2 />} />
-              <Route path="/PCD-03-3-1" element={<PCD_03_3_1 />} />
-              <Route path="/PCD-03-3-2" element={<PCD_03_3_2 />} />
+              <Route path="/PCD-03-3" element={<PCD_03_3 />} />
 
               {/* ②移動依頼管理：①行田工場から外部倉庫へ移動する場合（出庫） */}
               <Route path="/P401" element={<PCD_04_4 />} />
