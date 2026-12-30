@@ -4,18 +4,16 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 
 import { SimpleForm, useNotify } from 'react-admin';
-import { Box } from '@mui/material';
 import { CellValueChangedEvent, ColDef } from 'ag-grid-community';
 import { useNavigate } from 'react-router-dom';
 
 import CustomCard from '../../../compontent/CustomCard';
-import CustomModal from '../../../compontent/CustomModal';
 import PageContainer from '../../../compontent/PageContainer';
 import FormInput from '../../../compontent/FormInput';
-import ResultGrid, { ResultGridRef } from '../../../compontent/ResultGrid';
-import { buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../../../styles/commonSX';
+import ResultGrid from '../../../compontent/ResultGrid';
+import { buttonSx, formSx, tableSx } from '../../../styles/commonSX';
+import PCD_99_2 from '../../PCD-99/pc/PCD-99-2';
 import {
-    ITEM_MASTER,
     ItemMaster,
     loadReceivingRequests,
     nextRequestNo,
@@ -58,40 +56,13 @@ const PCD_03_2: React.FC = () => {
     const notify = useNotify();
     const navigate = useNavigate();
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const itemGridRef = useRef<ResultGridRef<ItemMaster>>(null);
 
     const [deliveryNote, setDeliveryNote] = useState('');
     const [items, setItems] = useState<ReceivingItem[]>([]);
     const [itemModalOpen, setItemModalOpen] = useState(false);
-    const [searchVersion, setSearchVersion] = useState(0);
-    const [candidates, setCandidates] = useState<ItemMaster[]>(ITEM_MASTER);
-    const [searchPage, setSearchPage] = useState(1);
 
-    /** 品目検索を実行する */
-    const handleItemSearch = (values: any) => {
-        const itemCode = String(values?.itemCode || '').trim();
-        const itemName = String(values?.itemName || '').trim();
-        setCandidates(
-            ITEM_MASTER.filter((item) => {
-                if (itemCode && !item.itemCode.includes(itemCode)) {
-                    return false;
-                }
-                if (itemName && !item.itemName.includes(itemName)) {
-                    return false;
-                }
-                return true;
-            })
-        );
-        setSearchPage(1);
-    };
-
-    /** 選択した品目を明細へ追加する */
-    const handleAddSelectedItems = () => {
-        const selected = itemGridRef.current?.getSelectedRows() || [];
-        if (selected.length === 0) {
-            notify('notify.receiving.select_items', { type: 'warning' });
-            return;
-        }
+    /** 品目検索 popup で選んだ品目を明細へ追加する */
+    const handleAddSelectedItems = (selected: ItemMaster[]) => {
         setItems((prev) => {
             const next = [...prev];
             selected.forEach((item) => {
@@ -224,14 +195,6 @@ const PCD_03_2: React.FC = () => {
         []
     );
 
-    const searchColumns = useMemo<ColDef<ItemMaster>[]>(
-        () => [
-            { headerName: '品目CD', field: 'itemCode', width: 200 },
-            { headerName: '品目名', field: 'itemName', flex: 1, minWidth: 180 },
-        ],
-        []
-    );
-
     return (
         <PageContainer title={'受入依頼登録'} titleUnderline bottomSpace>
             <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="受入依頼情報" border={false}>
@@ -281,12 +244,7 @@ const PCD_03_2: React.FC = () => {
                     <button
                         style={buttonSx.button}
                         type="button"
-                        onClick={() => {
-                            setSearchVersion((version) => version + 1);
-                            setCandidates(ITEM_MASTER);
-                            setSearchPage(1);
-                            setItemModalOpen(true);
-                        }}
+                        onClick={() => setItemModalOpen(true)}
                     >
                         品目検索
                     </button>
@@ -313,60 +271,11 @@ const PCD_03_2: React.FC = () => {
                 </button>
             </div>
 
-            <CustomModal
+            <PCD_99_2
                 open={itemModalOpen}
                 onClose={() => setItemModalOpen(false)}
-                title="品目検索"
-                maxWidth="lg"
-                actions={[
-                    { label: '閉じる', onClick: () => setItemModalOpen(false), variant: 'outlined' },
-                    { label: '選択した品目を追加', onClick: handleAddSelectedItems, variant: 'contained' },
-                ]}
-            >
-                <Box sx={{ px: 2, pb: 1 }}>
-                    <div style={sectionTitleStyle}>検索条件</div>
-                    <SimpleForm
-                        key={searchVersion}
-                        sx={formSx.formContainer}
-                        onSubmit={handleItemSearch}
-                        toolbar={false}
-                        defaultValues={{ itemCode: '', itemName: '' }}
-                    >
-                        <div style={formSx.form2}>
-                            <FormInput type={'text'} source="itemCode" label="品目CD" />
-                            <FormInput type={'text'} source="itemName" label="品目名" />
-                        </div>
-                        <div style={searchButtonBarStyle}>
-                            <button
-                                style={outlineButtonStyle}
-                                type="button"
-                                onClick={() => {
-                                    setSearchVersion((version) => version + 1);
-                                    setCandidates(ITEM_MASTER);
-                                    setSearchPage(1);
-                                }}
-                            >
-                                クリア
-                            </button>
-                            <button style={buttonSx.button} type="submit">
-                                検索
-                            </button>
-                        </div>
-                    </SimpleForm>
-                    <ResultGrid<ItemMaster>
-                        ref={itemGridRef}
-                        columnDefs={searchColumns}
-                        rowData={candidates}
-                        page={searchPage}
-                        pageSize={10}
-                        onPageChange={setSearchPage}
-                        showResultSummary
-                        showBottomPagination
-                        selectionMode="multiple"
-                        noRowsShow="該当する品目がありません。"
-                    />
-                </Box>
-            </CustomModal>
+                onAdd={handleAddSelectedItems}
+            />
         </PageContainer>
     );
 };

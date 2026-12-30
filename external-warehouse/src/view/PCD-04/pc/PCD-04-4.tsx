@@ -4,7 +4,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 
 import { SimpleForm, useNotify } from 'react-admin';
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import { CellValueChangedEvent, ColDef } from 'ag-grid-community';
 import { useNavigate } from 'react-router-dom';
 
@@ -13,8 +13,8 @@ import CustomCard from '../../../compontent/CustomCard';
 import PageContainer from '../../../compontent/PageContainer';
 import FormInput from '../../../compontent/FormInput';
 import ResultGrid from '../../../compontent/ResultGrid';
-import CustomModal from '../../../compontent/CustomModal';
 import { buttonSx, formSx, tableSx } from '../../../styles/commonSX';
+import PCD_99_1 from '../../PCD-99/pc/PCD-99-1';
 
 /**
  * 移動依頼（出庫）画面（P401）
@@ -626,9 +626,7 @@ const PCD_04_4: React.FC = () => {
                 {/* 明細グリッドは行数に合わせて高さを詰める（一覧画面向けの min-height:350px を解除する） */}
                 <style>{`
                     .p401-detail-grid .ag-center-cols-viewport,
-                    .p401-detail-grid .ag-center-cols-clipper,
-                    .p401-search-grid .ag-center-cols-viewport,
-                    .p401-search-grid .ag-center-cols-clipper {
+                    .p401-detail-grid .ag-center-cols-clipper {
                         min-height: 0 !important;
                     }
                 `}</style>
@@ -685,81 +683,25 @@ const PCD_04_4: React.FC = () => {
                 </button>
             </div>
 
-            {/* 移動（出庫）品目検索モーダル */}
-            <CustomModal
+            {/* 在庫検索 popup（PCD-99-1） */}
+            <PCD_99_1<SearchItem>
                 open={itemModalOpen}
                 onClose={handleCloseItemModal}
-                title="移動（出庫）品目検索"
-                maxWidth="lg"
-                actions={[
-                    {
-                        label: '閉じる',
-                        onClick: handleCloseItemModal,
-                        variant: 'outlined',
-                    },
-                ]}
-            >
-                {/* モーダルの共通スタイルは余白 0 のため、ここで左右の余白を補う */}
-                <Box sx={{ px: 2, pb: 1 }}>
-                    <SimpleForm
-                        key={searchFormVersion}
-                        sx={formSx.formContainer}
-                        onSubmit={handleSearch}
-                        toolbar={false}
-                        defaultValues={{
-                            storageLocation: resolveSearchWhCd(SOURCE_WH_CD),
-                            itemTypes: [],
-                            itemCode: '',
-                            itemName: '',
-                        }}
-                    >
-                        <div style={formSx.form1}>
-                            <FormInput
-                                type={'filter-select'}
-                                source="storageLocation"
-                                label="保管倉庫"
-                                choices={searchWarehouseOptions}
-                                disabled
-                            />
-                            <FormInput
-                                type={'multiple-choice'}
-                                source="itemTypes"
-                                label="製品／部品"
-                                choices={classificationOptions}
-                            />
-                            <FormInput type={'text'} source="itemCode" label="品目コード" />
-                            <FormInput type={'text'} source="itemName" label="品目名" />
-                            <div style={buttonSx.buttonBar}>
-                                <button style={buttonSx.button} type="button" onClick={handleSearchClear}>
-                                    クリア
-                                </button>
-                                <button style={buttonSx.button} type="submit">
-                                    検索
-                                </button>
-                            </div>
-                        </div>
-                    </SimpleForm>
-
-                    <Typography variant={'body2'} sx={{ mt: 1, mb: 0.5, fontSize: 13 }}>
-                        検索結果 {candidates.length} 件
-                    </Typography>
-                    <div className="ag-theme-alpine p401-search-grid" style={tableSx.tableContainer}>
-                        <ResultGrid<SearchItem>
-                            columnDefs={searchColumnDefs}
-                            rowData={candidatePageRows}
-                            page={searchPage}
-                            pageSize={SEARCH_PAGE_SIZE}
-                            rowTotal={candidates.length}
-                            onPageChange={(current) => setSearchPage(current)}
-                            showBottomPagination
-                            rowUniqueKey="id"
-                            selectionMode="none"
-                            rowHeight={36}
-                            noRowsShow="該当する品目がありません。"
-                        />
-                    </div>
-                </Box>
-            </CustomModal>
+                formVersion={searchFormVersion}
+                defaultWarehouse={resolveSearchWhCd(SOURCE_WH_CD)}
+                warehouseDisabled
+                warehouseOptions={searchWarehouseOptions}
+                classificationOptions={classificationOptions}
+                columnDefs={searchColumnDefs}
+                rowData={candidatePageRows}
+                page={searchPage}
+                pageSize={SEARCH_PAGE_SIZE}
+                rowTotal={candidates.length}
+                onPageChange={(current) => setSearchPage(current)}
+                onSearch={handleSearch}
+                onClear={handleSearchClear}
+                gridClassName="p401-search-grid"
+            />
         </PageContainer>
     );
 };
