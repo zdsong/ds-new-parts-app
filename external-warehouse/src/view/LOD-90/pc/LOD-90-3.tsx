@@ -77,7 +77,7 @@ const LOD_90_3: React.FC = () => {
                 memo: values?.memo || '',
             });
             if (response?.code >= 200 && response?.code < 300) {
-                navigate('/P601');
+                navigate('/LOD-90-2');
             }
         } catch (error) {
             // エラー通知は API 呼び出し側で表示する
@@ -91,7 +91,7 @@ const LOD_90_3: React.FC = () => {
 
     /** 一覧画面へ戻る */
     const handleBack = () => {
-        navigate('/P601');
+        navigate('/LOD-90-2');
     };
 
     return (

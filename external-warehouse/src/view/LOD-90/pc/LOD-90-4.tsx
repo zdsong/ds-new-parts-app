@@ -89,7 +89,7 @@ const LOD_90_4: React.FC = () => {
     /** ロケーションマスタの詳細を取得する */
     useEffect(() => {
         if (!locationId) {
-            navigate('/P601');
+            navigate('/LOD-90-2');
             return;
         }
         const fetchInfo = async () => {
@@ -125,7 +125,7 @@ const LOD_90_4: React.FC = () => {
                 memo: values?.memo || '',
             });
             if (response?.code >= 200 && response?.code < 300) {
-                navigate('/P601');
+                navigate('/LOD-90-2');
             }
         } catch (error) {
             // エラー通知は API 呼び出し側で表示する
@@ -142,7 +142,7 @@ const LOD_90_4: React.FC = () => {
             });
             setDeleteDialogOpen(false);
             if (response?.code >= 200 && response?.code < 300) {
-                navigate('/P601');
+                navigate('/LOD-90-2');
             }
         } catch (error) {
             setDeleteDialogOpen(false);
@@ -157,7 +157,7 @@ const LOD_90_4: React.FC = () => {
 
     /** 一覧画面へ戻る */
     const handleBack = () => {
-        navigate('/P601');
+        navigate('/LOD-90-2');
     };
 
     return (

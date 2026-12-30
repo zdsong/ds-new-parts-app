@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
-import { SimpleForm } from 'react-admin';
 import { useNavigate } from 'react-router-dom';
-import FormInput from '../../../compontent/FormInput';
 import SpPagination from '../../../compontent/SpPagination';
 import useApiRequest from '../../../adapters/apiUtil';
-import { spFormInputSx, spSx } from '../../../styles/spSx';
-import { formatIssuedPalletNo, formatPalletSubNo, fromApiPallet, normalizeChoiceValue } from '../../../utils/palletData';
+import { spSx } from '../../../styles/spSx';
+import { formatIssuedPalletNo, formatPalletSubNo, fromApiPallet } from '../../../utils/palletData';
 import type { ApiPallet, OptionItem, PalletDetailItem, PalletRow } from '../../../utils/palletData';
+import LOD_05_2 from './LOD-05-2';
 
 /**
  * パレット番号一覧画面（SP304）
@@ -69,8 +68,6 @@ const LOD_05_1: React.FC = () => {
 
     // 検索条件（確定値）
     const [condition, setCondition] = useState<SearchCondition>(INITIAL_CONDITION);
-    // フォーム再描画用の世代番号（クリア時に使用）
-    const [formKey, setFormKey] = useState(0);
     // 現在のページ
     const [page, setPage] = useState(1);
 
@@ -88,6 +85,8 @@ const LOD_05_1: React.FC = () => {
     const [locationOptions, setLocationOptions] = useState<OptionItem[]>([]);
     // 検索条件で選択中の倉庫（ロケ番の選択肢の絞り込みに使用する）
     const [formWhCd, setFormWhCd] = useState('');
+    // 検索 popup の開閉
+    const [searchOpen, setSearchOpen] = useState(false);
 
     /** 区分・パレット状態（辞書）と保管倉庫の選択肢を取得する */
     useEffect(() => {
@@ -163,38 +162,14 @@ const LOD_05_1: React.FC = () => {
         fetchPallets();
     }, [condition, page]);
 
-    /** 検索を実行する */
-    const handleSearch = (values: any) => {
-        const palletStatuses = Array.isArray(values?.palletStatuses)
-            ? values.palletStatuses.map((value: unknown) => normalizeChoiceValue(value)).filter(Boolean)
-            : [];
-        setCondition({
-            palletNo: values?.palletNo || '',
-            category: normalizeChoiceValue(values?.category),
-            inboundDate: toDateText(values?.inboundDate),
-            storageLocation: normalizeChoiceValue(values?.storageLocation),
-            locationNo: normalizeChoiceValue(values?.locationNo),
-            palletStatuses,
-        });
-        setPage(1);
-    };
-
-    /** 検索条件をクリアする */
-    const handleClear = () => {
-        setCondition(INITIAL_CONDITION);
-        setFormKey((key) => key + 1);
-        setFormWhCd('');
-        setPage(1);
-    };
-
     /** 主番号から詳細へ進む。支番はすべて表示する */
     const handleOpenDetail = (pallet: PalletRow) => {
-        navigate('/SP305', { state: { palletNo: pallet.palletNo } });
+        navigate('/LOD-05-5', { state: { palletNo: pallet.palletNo } });
     };
 
     /** 支番の番号から詳細へ進む。その支番だけ表示する */
     const handleOpenSubDetail = (pallet: PalletRow, detail: PalletDetailItem) => {
-        navigate('/SP305', {
+        navigate('/LOD-05-5', {
             state: {
                 palletNo: pallet.palletNo,
                 palletSubNo: formatPalletSubNo(detail.palletSubNo),
@@ -227,74 +202,13 @@ const LOD_05_1: React.FC = () => {
                 <label style={spSx.title}>パレット番号一覧</label>
             </Box>
 
-            {/* 検索条件 */}
-            <Box sx={spSx.sectionTitle}>■検索条件</Box>
-            <Box sx={spSx.card}>
-                <SimpleForm
-                    key={formKey}
-                    sx={{ width: '100%', padding: '0', paddingBottom: '0 !important' }}
-                    onSubmit={handleSearch}
-                    toolbar={false}
-                    defaultValues={INITIAL_CONDITION}
-                >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
-                        <FormInput
-                            type={'text'}
-                            source="palletNo"
-                            label="パレット番号"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                        />
-                        <FormInput
-                            type={'filter-select'}
-                            source="category"
-                            label="区分"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            choices={classificationOptions}
-                        />
-                        <FormInput
-                            type={'input-date'}
-                            source="inboundDate"
-                            label="入庫日"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                        />
-                        <FormInput
-                            type={'filter-select'}
-                            source="storageLocation"
-                            label="保管場所"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            choices={warehouseOptions}
-                            onChange={(value) => setFormWhCd(normalizeChoiceValue(value))}
-                        />
-                        <FormInput
-                            type={'filter-select'}
-                            source="locationNo"
-                            label="ロケ番"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            choices={locationOptions}
-                        />
-                        <FormInput
-                            type={'multiple-choice'}
-                            source="palletStatuses"
-                            label="パレット状態"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            choices={palletStatusOptions}
-                        />
-                    </div>
-                    <div style={spSx.buttonBar}>
-                        <button style={spSx.secondaryButton} type="button" onClick={handleClear}>
-                            クリア
-                        </button>
-                        <button style={spSx.primaryButton} type="submit">
-                            検索
-                        </button>
-                    </div>
-                </SimpleForm>
+            <Box sx={{ ...spSx.titleActionBar, justifyContent: 'space-between' }}>
+                <button type="button" style={spSx.primaryButton} onClick={() => navigate('/LOD-05-3')}>
+                    パレット番号発番
+                </button>
+                <button type="button" style={spSx.primaryButton} onClick={() => setSearchOpen(true)}>
+                    条件を変更
+                </button>
             </Box>
 
             {/* 検索結果 */}
@@ -442,6 +356,25 @@ const LOD_05_1: React.FC = () => {
 
             {/* ページ送り（設計書 3.1 のページ番号の枠） */}
             <SpPagination page={page} totalPage={totalPage} onChange={setPage} />
+
+            <LOD_05_2
+                open={searchOpen}
+                condition={condition}
+                classificationOptions={classificationOptions}
+                palletStatusOptions={palletStatusOptions}
+                warehouseOptions={warehouseOptions}
+                locationOptions={locationOptions}
+                onWarehouseChange={setFormWhCd}
+                onClose={() => setSearchOpen(false)}
+                onSearch={(next) => {
+                    setCondition({
+                        ...next,
+                        inboundDate: toDateText(next.inboundDate),
+                    });
+                    setPage(1);
+                    setSearchOpen(false);
+                }}
+            />
         </Box>
     );
 };

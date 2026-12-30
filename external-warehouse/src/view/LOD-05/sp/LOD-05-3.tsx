@@ -15,6 +15,10 @@ import {
     printPalletLabels,
 } from '../../../utils/palletData';
 import type { ItemMaster, OptionItem, PalletDetailItem } from '../../../utils/palletData';
+import LOD_99_1, { ScannedItem } from '../../LOD-99/sp/LOD-99-1';
+import LOD_99_2 from '../../LOD-99/sp/LOD-99-2';
+import { LOD_99_3_Popup, SearchedItem } from '../../LOD-99/sp/LOD-99-3';
+import LOD_05_4 from './LOD-05-4';
 
 /**
  * パレット番号管理画面（SP301）
@@ -90,7 +94,7 @@ const formatQuantity = (value: number): string => {
  */
 let skipRestoredInput =
     (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload' &&
-    /#\/SP301(?:[/?#]|$)/.test(window.location.hash);
+    /#\/(?:SP301|LOD-05-3)(?:[/?#]|$)/.test(window.location.hash);
 
 const consumeSkipRestoredInput = (): boolean => {
     const skip = skipRestoredInput;
@@ -140,6 +144,10 @@ const LOD_05_3: React.FC = () => {
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [scanOpen, setScanOpen] = useState(false);
+    const [targetOpen, setTargetOpen] = useState(false);
+    const [productScanOpen, setProductScanOpen] = useState(false);
+    const [partScanOpen, setPartScanOpen] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
     /** 閉じたあとも残すのは読み取り文字だけ。写真は残さない */
     const [scanResult, setScanResult] = useState('');
 
@@ -239,29 +247,9 @@ const LOD_05_3: React.FC = () => {
         }
     };
 
-    /** 品目検索へ進む。戻ったときに入力途中の内容を残す */
+    /** 品目検索 popup を開く */
     const handleSearchItem = () => {
-        // 続けて発番のときは、いまの区分で品目を絞り、区分は変更できない
-        const selectedCategory = (palletNo ? issuedCategory || itemCategory : itemCategory) || '1';
-        navigate('/SP302', {
-            state: {
-                category: selectedCategory,
-                categoryLocked: Boolean(palletNo),
-                details: detail ? [{ ...detail, quantity: quantity > 0 ? quantity : detail.quantity }] : [],
-                returnTo: '/SP301',
-                pallet: {
-                    palletNo,
-                    category: itemCategory,
-                    storageLocation: warehouseCode,
-                    remark: memo1,
-                    memo2,
-                    systemRemark,
-                    firstArticle,
-                    quantity,
-                    issuedCategory: issuedCategory || itemCategory,
-                },
-            },
-        });
+        setSearchOpen(true);
     };
 
     /**
@@ -284,7 +272,7 @@ const LOD_05_3: React.FC = () => {
         setMemo1('');
         setMemo2('');
         setFormKey((key) => key + 1);
-        navigate('/SP301', { replace: true, state: null });
+        navigate('/LOD-05-3', { replace: true, state: null });
     };
 
     /** 確認表示の印刷（番号表の印刷。在庫と在庫履歴は登録しない） */
@@ -640,7 +628,7 @@ const LOD_05_3: React.FC = () => {
                                 <button
                                     type="button"
                                     style={spSx.primaryButton}
-                                    onClick={() => lookupItem()}
+                                    onClick={() => setTargetOpen(true)}
                                 >
                                     読取
                                 </button>
@@ -790,6 +778,45 @@ const LOD_05_3: React.FC = () => {
                 </SimpleForm>
             </Box>
             )}
+            <LOD_05_4
+                open={targetOpen}
+                onClose={() => setTargetOpen(false)}
+                onSelect={(target) => {
+                    setTargetOpen(false);
+                    if (target === 'product') {
+                        setProductScanOpen(true);
+                    } else {
+                        setPartScanOpen(true);
+                    }
+                }}
+            />
+            <LOD_99_2
+                open={productScanOpen}
+                onClose={() => setProductScanOpen(false)}
+                onAdd={(item: ScannedItem) => {
+                    setProductScanOpen(false);
+                    void lookupItem(item.itemCode);
+                }}
+            />
+            <LOD_99_1
+                open={partScanOpen}
+                onClose={() => setPartScanOpen(false)}
+                onAdd={(item: ScannedItem) => {
+                    setPartScanOpen(false);
+                    void lookupItem(item.itemCode);
+                }}
+            />
+            <LOD_99_3_Popup
+                open={searchOpen}
+                onClose={() => setSearchOpen(false)}
+                onAdd={(items: SearchedItem[]) => {
+                    setSearchOpen(false);
+                    const item = items[items.length - 1];
+                    if (item) {
+                        applyItem(item);
+                    }
+                }}
+            />
         </Box>
     );
 };

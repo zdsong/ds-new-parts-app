@@ -3,6 +3,7 @@ import { Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 
 import SpPagination from '../../../compontent/SpPagination';
+import TabBar from '../../../compontent/TabBar';
 import useApiRequest from '../../../adapters/apiUtil';
 import { spSx } from '../../../styles/spSx';
 import type { OptionItem } from '../../../utils/palletData';
@@ -66,18 +67,11 @@ const LOD_03_3: React.FC = () => {
 
     return (
         <Box sx={spSx.page}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {TASK_TABS.map((tab) => (
-                    <button
-                        key={tab.path}
-                        type="button"
-                        style={tab.path === '/LOD-03-3' ? spSx.primaryButton : spSx.secondaryButton}
-                        onClick={() => navigate(tab.path)}
-                    >
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
+            <TabBar
+                items={TASK_TABS.map((tab) => ({ key: tab.path, label: tab.label }))}
+                value="/LOD-03-3"
+                onChange={(path) => navigate(path)}
+            />
             <Box sx={spSx.titleBar}>
                 <label style={spSx.title}>移動依頼(入庫)一覧</label>
             </Box>

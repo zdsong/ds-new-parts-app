@@ -247,9 +247,10 @@ const PCD_04_1: React.FC = () => {
         setPage(1);
     };
 
-    /** 移動依頼番号をクリックしたら、その番号の詳細（P404）を開く */
+    /** 移動依頼番号をクリックしたら、入庫は PCD-04-3、出庫は PCD-04-5 を開く */
     const handleOpenDetail = (row: MoveRequestRow) => {
-        navigate('/P404', {
+        const inbound = row.sourceWhCd === '10';
+        navigate(inbound ? '/PCD-04-3' : '/PCD-04-5', {
             state: {
                 requestNo: row.requestNo,
             },
@@ -389,6 +390,16 @@ const PCD_04_1: React.FC = () => {
                 onPageChange={setPage}
                 onPageSizeChange={handlePageSizeChange}
                 noRowsShow="該当する移動依頼がありません。"
+                headerActions={
+                    <div style={{ display: 'flex', gap: '1rem' }}>
+                        <button style={buttonSx.button} type="button" onClick={() => navigate('/PCD-04-2')}>
+                            入庫依頼登録
+                        </button>
+                        <button style={buttonSx.button} type="button" onClick={() => navigate('/PCD-04-4')}>
+                            出庫依頼登録
+                        </button>
+                    </div>
+                }
                 bottomLeft={
                     <button type="button" style={buttonSx.backButton} onClick={() => navigate(-1)}>
                         戻る

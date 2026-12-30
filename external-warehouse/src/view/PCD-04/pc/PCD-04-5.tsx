@@ -696,7 +696,7 @@ const PCD_04_5: React.FC = () => {
             );
             if (response?.code >= 200 && response?.code < 300) {
                 notify('notify.transfer.request_deleted', { type: 'success' });
-                navigate('/P403');
+                navigate('/PCD-04-1');
             } else if (!response?.message && !response?.msg) {
                 notify('notify.transfer.request_delete_failed', { type: 'error' });
             }

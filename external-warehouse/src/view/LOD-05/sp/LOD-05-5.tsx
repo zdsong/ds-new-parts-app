@@ -467,7 +467,7 @@ const LOD_05_5: React.FC = () => {
                 return;
             }
             notify('notify.pallet.deleted', { type: 'success' });
-            navigate('/SP304');
+            navigate('/LOD-05-1');
         } catch (error) {
             console.error(error);
         }

@@ -43,11 +43,13 @@ const LOGISTICS_BUTTONS: MenuButton[] = [
 
 const WAREHOUSE_BUTTONS: MenuButton[] = [
     { label: 'ロケ入庫登録', path: '/SP401' },
-    { label: '倉庫内移動', path: '/SP701' },
+    { label: '倉庫内移動', path: '/LOD-08-1' },
+    { label: '保管状況確認', path: '/LOD-09-1' },
 ];
 
 const COMMON_BUTTONS: MenuButton[] = [
-    { label: 'パレット番号発番', path: '/SP301' },
+    { label: 'パレット番号一覧', path: '/LOD-05-1' },
+    { label: 'パレット番号発番', path: '/LOD-05-3' },
     { label: 'ロケ出庫登録', path: '/SP501' },
 ];
 

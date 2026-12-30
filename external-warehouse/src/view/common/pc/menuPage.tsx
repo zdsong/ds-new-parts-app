@@ -27,7 +27,7 @@ const CARD_PLACEHOLDER = 'xxxxxxxxxx';
 
 const PRODUCTION_CARDS: MenuCard[] = [
     { title: '入庫依頼', path: '/PCD-03-1' },
-    { title: '移動依頼管理', path: '/P403' },
+    { title: '移動依頼管理', path: '/PCD-04-1' },
     { title: '在庫管理', path: '/P501' },
 ];
 
@@ -35,7 +35,7 @@ const LOGISTICS_LINKS: MenuLink[] = [
     // 品目区分画面はまだ無い
     { text: '未振分けの品目区分が3件あります' },
     // パレット番号発番は SP 画面 SP301
-    { text: '未発番の品目が2件あります', path: '/SP301' },
+    { text: '未発番の品目が2件あります', path: '/LOD-05-3' },
     // パレット発行表印刷画面はまだ無い
     { text: '未印刷のパレット番号表が1件あります' },
 ];
@@ -43,12 +43,14 @@ const LOGISTICS_LINKS: MenuLink[] = [
 const LOGISTICS_CARDS: MenuCard[] = [
     { title: 'タスク管理', path: '/LOD-03-1' },
     { title: '受入管理', path: '/LOD-04-1' },
-    { title: '品目区分' },
-    { title: 'パレット発番管理' },
+    { title: 'パレット番号管理', path: '/LOD-05-1' },
+    { title: '倉庫内移動', path: '/LOD-08-1' },
+    { title: 'ロケーション管理', path: '/LOD-09-1' },
+    { title: 'マスタ管理', path: '/LOD-90-1' },
 ];
 
 const SYSTEM_CARDS: MenuCard[] = [
-    { title: 'ロケ番マスタ管理', path: '/P601' },
+    { title: 'ロケ番マスタ管理', path: '/LOD-90-1' },
 ];
 
 const cardRowStyle: React.CSSProperties = {

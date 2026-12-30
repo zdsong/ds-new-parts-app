@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import PageContainer from '../../../compontent/PageContainer';
 import FormInput from '../../../compontent/FormInput';
 import ResultGrid from '../../../compontent/ResultGrid';
+import TabBar from '../../../compontent/TabBar';
 import {
     buttonSx,
     formSx,
@@ -119,18 +120,11 @@ const LOD_03_1: React.FC = () => {
 
     return (
         <PageContainer title={'受入依頼一覧'} titleUnderline bottomSpace>
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-                {TASK_TABS.map((tab) => (
-                    <button
-                        key={tab.path}
-                        type="button"
-                        style={tab.path === '/LOD-03-1' ? buttonSx.button : outlineButtonStyle}
-                        onClick={() => navigate(tab.path)}
-                    >
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
+            <TabBar
+                items={TASK_TABS.map((tab) => ({ key: tab.path, label: tab.label }))}
+                value="/LOD-03-1"
+                onChange={(path) => navigate(path)}
+            />
             <div style={sectionTitleStyle}>検索条件</div>
             <SimpleForm
                 key={formVersion}

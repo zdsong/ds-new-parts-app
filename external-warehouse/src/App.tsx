@@ -99,6 +99,18 @@ import PcInboundMoveTaskList from './view/LOD-03/pc/LOD-03-3';
 import SpInboundMoveTaskList from './view/LOD-03/sp/LOD-03-3';
 import PcOutboundMoveTaskList from './view/LOD-03/pc/LOD-03-5';
 import SpOutboundMoveTaskList from './view/LOD-03/sp/LOD-03-5';
+import PCD_04_2 from './view/PCD-04/pc/PCD-04-2';
+import PCD_04_3 from './view/PCD-04/pc/PCD-04-3';
+import PcPalletList from './view/LOD-05/pc/LOD-05-1';
+import SpPalletList from './view/LOD-05/sp/LOD-05-1';
+import PcPalletDetail from './view/LOD-05/pc/LOD-05-5';
+import SpPalletDetail from './view/LOD-05/sp/LOD-05-5';
+import LOD_08_1 from './view/LOD-08/sp/LOD-08-1';
+import LOD_08_2 from './view/LOD-08/sp/LOD-08-2';
+import LOD_08_3 from './view/LOD-08/sp/LOD-08-3';
+import PcLocationStatus from './view/LOD-09/pc/LOD-09-1';
+import SpLocationStatus from './view/LOD-09/sp/LOD-09-1';
+import LOD_90_1 from './view/LOD-90/pc/LOD-90-1';
 import { useIsMobile } from './utils/deviceUtil';
 
 
@@ -188,6 +200,24 @@ const InboundMoveTaskListRoute = () => {
 const OutboundMoveTaskListRoute = () => {
   const isMobile = useIsMobile();
   return isMobile ? <SpOutboundMoveTaskList /> : <PcOutboundMoveTaskList />;
+};
+
+/** パレット番号一覧。端末幅で PC／SP を切り替える */
+const PalletListRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <SpPalletList /> : <PcPalletList />;
+};
+
+/** パレット番号詳細／編集。端末幅で PC／SP を切り替える */
+const PalletDetailRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <SpPalletDetail /> : <PcPalletDetail />;
+};
+
+/** 保管状況確認。端末幅で PC／SP を切り替える */
+const LocationStatusRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <SpLocationStatus /> : <PcLocationStatus />;
 };
 
 const RequireAuth = () => {
@@ -296,20 +326,33 @@ const App = () => {
               {/* ①パレット番号管理（SP）：品目検索〜パレット情報詳細 */}
               <Route path="/SP302" element={<LOD_99_3 />} />
               <Route path="/SP301" element={<LOD_05_3 />} />
-              <Route path="/SP304" element={<LOD_05_1 />} />
-              <Route path="/SP305" element={<LOD_05_5 />} />
+              <Route path="/SP304" element={<PalletListRoute />} />
+              <Route path="/SP305" element={<PalletDetailRoute />} />
+              <Route path="/LOD-05-1" element={<PalletListRoute />} />
+              <Route path="/LOD-05-3" element={<LOD_05_3 />} />
+              <Route path="/LOD-05-5" element={<PalletDetailRoute />} />
 
               {/* ロケ入庫登録：パレット番号と入庫ロケを読み取って確定する */}
               <Route path="/SP401" element={<LOD_06_1 />} />
               {/* ロケ番出庫登録：当日出庫をロケ順に表示し、パレット番号を照合して確定する */}
               <Route path="/SP501" element={<LOD_07_1 />} />
               {/* 倉庫内移動：パレット番号と先ロケを読み取って確定する */}
-              <Route path="/SP701" element={<SP701 />} />
+              <Route path="/SP701" element={<LOD_08_1 />} />
+              <Route path="/LOD-08-1" element={<LOD_08_1 />} />
+              <Route path="/LOD-08-2" element={<LOD_08_2 />} />
+              <Route path="/LOD-08-3" element={<LOD_08_3 />} />
 
               {/* 受入依頼：一覧・登録・詳細・編集 */}
               <Route path="/PCD-03-1" element={<PCD_03_1 />} />
               <Route path="/PCD-03-2" element={<PCD_03_2 />} />
               <Route path="/PCD-03-3" element={<PCD_03_3 />} />
+
+              {/* 移動依頼：入庫登録・入庫詳細／編集 */}
+              <Route path="/PCD-04-1" element={<PCD_04_1 />} />
+              <Route path="/PCD-04-2" element={<PCD_04_2 />} />
+              <Route path="/PCD-04-3" element={<PCD_04_3 />} />
+              <Route path="/PCD-04-4" element={<PCD_04_4 />} />
+              <Route path="/PCD-04-5" element={<PCD_04_5 />} />
 
               {/* タスク管理：受入依頼・移動依頼の一覧。検索 popup は画面から開く */}
               <Route path="/LOD-03-1" element={<ReceivingTaskListRoute />} />
@@ -334,6 +377,11 @@ const App = () => {
               <Route path="/P404" element={<PCD_04_5 />} />
 
               {/* ⑤ロケ番マスタ：一覧・新規登録・更新 */}
+              <Route path="/LOD-09-1" element={<LocationStatusRoute />} />
+              <Route path="/LOD-90-1" element={<LOD_90_1 />} />
+              <Route path="/LOD-90-2" element={<LOD_90_2 />} />
+              <Route path="/LOD-90-3" element={<LOD_90_3 />} />
+              <Route path="/LOD-90-4" element={<LOD_90_4 />} />
               <Route path="/P601" element={<LOD_90_2 />} />
               <Route path="/P602" element={<LOD_90_3 />} />
               <Route path="/P603" element={<LOD_90_4 />} />

@@ -243,7 +243,7 @@ const LOD_90_2: React.FC = () => {
             cellRenderer: (params: any) => (
                 <span
                     style={tableSx.linkFontColumn as React.CSSProperties}
-                    onClick={() => navigate('/P603', { state: { id: params.data.id } })}
+                    onClick={() => navigate('/LOD-90-4', { state: { id: params.data.id } })}
                 >
                     {params.value}
                 </span>
@@ -258,7 +258,7 @@ const LOD_90_2: React.FC = () => {
                 <div style={{ display: 'flex', gap: '14px' }}>
                     <span
                         style={tableSx.linkFontColumn as React.CSSProperties}
-                        onClick={() => navigate('/P603', { state: { id: params.data.id } })}
+                        onClick={() => navigate('/LOD-90-4', { state: { id: params.data.id } })}
                     >
                         編集
                     </span>
@@ -281,7 +281,7 @@ const LOD_90_2: React.FC = () => {
                 <button
                     style={buttonSx.button}
                     type="button"
-                    onClick={() => navigate('/P602')}
+                    onClick={() => navigate('/LOD-90-3')}
                 >
                     新規追加
                 </button>
