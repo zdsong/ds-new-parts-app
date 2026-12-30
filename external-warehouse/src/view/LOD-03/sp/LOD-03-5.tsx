@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 
-import SpPagination from '../../../compontent/SpPagination';
+import SpPageNav from '../../../compontent/SpPageNav';
+import SpPageSize, { SP_PAGE_SIZE_CHOICES } from '../../../compontent/SpPageSize';
+import SpStatusBadge from '../../../compontent/SpStatusBadge';
 import TabBar from '../../../compontent/TabBar';
 import useApiRequest from '../../../adapters/apiUtil';
 import { spSx } from '../../../styles/spSx';
@@ -21,7 +23,7 @@ import {
  * 移動依頼(出庫)一覧画面（LOD-03-5 / SP）
  *
  * 画面イメージ：WF LOD_タスク管理 の移動依頼(出庫)一覧。
- * 条件変更は検索 popup で行い、外部ロケ出庫登録から SP501 へ進む。
+ * 条件変更は検索 popup で行い、外部ロケ出庫登録から LOD-07-1 へ進む。
  */
 
 const INITIAL_CONDITION: MoveTaskCondition = {
@@ -32,13 +34,38 @@ const INITIAL_CONDITION: MoveTaskCondition = {
     statuses: [],
 };
 
-const PAGE_SIZE = 5;
+const cardStyle: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+    padding: '12px',
+    border: '1px solid #e4e4e4',
+    borderRadius: '10px',
+    backgroundColor: '#ffffff',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
+    width: '100%',
+    boxSizing: 'border-box',
+};
+
+const metaLabelStyle: React.CSSProperties = {
+    color: '#9e9e9e',
+    fontSize: '11px',
+    lineHeight: 1.3,
+};
+
+const metaValueStyle: React.CSSProperties = {
+    color: '#212121',
+    fontSize: '13px',
+    lineHeight: 1.4,
+    wordBreak: 'break-all',
+};
 
 const LOD_03_5: React.FC = () => {
     const navigate = useNavigate();
     const { request } = useApiRequest();
     const [condition, setCondition] = useState<MoveTaskCondition>(INITIAL_CONDITION);
     const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(SP_PAGE_SIZE_CHOICES[0]);
     const [searchOpen, setSearchOpen] = useState(false);
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [allRows, setAllRows] = useState<MoveTaskRow[]>([]);
@@ -57,10 +84,11 @@ const LOD_03_5: React.FC = () => {
     }, [request]);
 
     const rows = useMemo(() => filterMoveTaskRows(allRows, condition), [allRows, condition]);
-    const totalPage = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-    const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    const startNo = rows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-    const endNo = Math.min(page * PAGE_SIZE, rows.length);
+    const totalPage = Math.max(1, Math.ceil(rows.length / pageSize));
+    const currentPage = Math.min(page, totalPage);
+    const pageRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    const startNo = rows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+    const endNo = Math.min(currentPage * pageSize, rows.length);
 
     /** 倉庫コードから名称を取る */
     const warehouseName = (code: string) => warehouseOptions.find((option) => option.key === code)?.value || '';
@@ -82,49 +110,46 @@ const LOD_03_5: React.FC = () => {
                 </button>
             </Box>
 
-            <Box sx={{ ...spSx.sectionTitle, justifyContent: 'space-between' }}>
-                <span>{`■検索結果：${rows.length}件`}</span>
-                <span style={{ color: '#5f5f5f', fontSize: '12px' }}>
-                    {`${startNo} - ${endNo} 件を表示`}
-                </span>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '2px 0' }}>
+                <span style={{ color: '#212121', fontSize: '13px', fontWeight: 600 }}>{`検索結果：${rows.length}件`}</span>
+                <span style={{ color: '#9e9e9e', fontSize: '12px' }}>{`${startNo} - ${endNo}件を表示`}</span>
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {pageRows.length === 0 ? (
                     <div style={spSx.empty}>該当する移動依頼がありません。</div>
                 ) : (
                     pageRows.map((row) => (
-                        <div key={row.id} style={spSx.itemCard}>
-                            <div style={spSx.itemHeader}>
-                                <span style={spSx.itemTitle}>{row.requestNo}</span>
-                                <span style={{ ...spSx.link, color: '#5f5f5f', cursor: 'default' }}>{row.status}</span>
+                        <div key={row.id} style={cardStyle}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                                <span style={{ color: '#757575', fontSize: '12px' }}>{row.requestNo}</span>
+                                <SpStatusBadge status={row.status} />
                             </div>
-                            <div style={spSx.field}>
-                                <span style={spSx.fieldLabel}>移動</span>
-                                <span style={spSx.fieldValue}>{`${row.sourceWarehouse} → ${row.destWarehouse}`}</span>
+                            <div style={{ color: '#212121', fontSize: '16px', fontWeight: 700 }}>{row.itemName}</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+                                <div>
+                                    <div style={metaLabelStyle}>品目CD</div>
+                                    <div style={metaValueStyle}>{row.itemCode}</div>
+                                </div>
+                                <div>
+                                    <div style={metaLabelStyle}>移動希望日</div>
+                                    <div style={metaValueStyle}>{row.desiredDate || '－'}</div>
+                                </div>
+                                <div>
+                                    <div style={metaLabelStyle}>移動数</div>
+                                    <div style={metaValueStyle}>{row.quantity.toLocaleString('ja-JP')}</div>
+                                </div>
                             </div>
-                            <div style={spSx.field}>
-                                <span style={spSx.fieldLabel}>品目名</span>
-                                <span style={spSx.fieldValue}>{row.itemName}</span>
+                            <div style={{ color: '#616161', fontSize: '13px' }}>
+                                {`${row.sourceWarehouse} → ${row.destWarehouse}`}
                             </div>
-                            <div style={spSx.field}>
-                                <span style={spSx.fieldLabel}>品目CD</span>
-                                <span style={spSx.fieldValue}>{row.itemCode}</span>
-                            </div>
-                            <div style={spSx.field}>
-                                <span style={spSx.fieldLabel}>移動希望日</span>
-                                <span style={spSx.fieldValue}>{row.desiredDate || '－'}</span>
-                            </div>
-                            <div style={spSx.field}>
-                                <span style={spSx.fieldLabel}>移動数</span>
-                                <span style={spSx.fieldValue}>{`${row.quantity.toLocaleString('ja-JP')}個`}</span>
-                            </div>
-                            <div style={spSx.field}>
-                                <span style={spSx.fieldLabel}>備考</span>
-                                <span style={spSx.fieldValue}>{row.remark || '－'}</span>
-                            </div>
-                            <div style={spSx.buttonBar}>
-                                <button type="button" style={spSx.primaryButton} onClick={() => navigate('/SP501')}>
+                            <div style={{ color: '#616161', fontSize: '13px' }}>{`備考：${row.remark || '－'}`}</div>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <button
+                                    type="button"
+                                    style={{ ...spSx.primaryButton, width: 'auto', minWidth: '140px', height: '36px', padding: '0 12px' }}
+                                    onClick={() => navigate('/SP501')}
+                                >
                                     外部ロケ出庫登録
                                 </button>
                             </div>
@@ -133,7 +158,14 @@ const LOD_03_5: React.FC = () => {
                 )}
             </Box>
 
-            <SpPagination page={page} totalPage={totalPage} onChange={setPage} />
+            <SpPageNav page={currentPage} totalPage={totalPage} onChange={setPage} />
+            <SpPageSize
+                value={pageSize}
+                onChange={(next) => {
+                    setPageSize(next);
+                    setPage(1);
+                }}
+            />
 
             <LOD_03_6
                 open={searchOpen}

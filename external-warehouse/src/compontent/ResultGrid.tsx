@@ -13,10 +13,9 @@ import { tableSx } from '../styles/commonSX';
  * 一覧テーブル
  *
  * 既定では表だけを出す。次の表示はそれぞれ独立して付けられる。
- *   ・検索結果（件数と表示範囲）
- *   ・表示件数
- *   ・表の上のページ切替
- *   ・表の下のページ切替
+ *   ・検索結果（件数と表示範囲）。表の下に出す
+ *   ・表示件数。検索結果の下に出す
+ *   ・ページ切替。検索結果と同じ行の右に出す
  * ページ切替か表示件数を付けたときだけ、渡された行をページ単位に切る。
  */
 
@@ -49,15 +48,15 @@ export interface ResultGridProps<T extends { id: string | number }> {
     showResultSummary?: boolean;
     /** 表示件数 */
     showPageSize?: boolean;
-    /** 表示件数の左に置く操作。検索結果行の右端に揃える */
+    /** 互換のため残す。一覧の操作ボタンは画面側で検索結果一覧の下に置く */
     headerActions?: React.ReactNode;
     /** 未指定時は PAGE_SIZE_CHOICES。特別な画面だけ渡す */
     pageSizeChoices?: number[];
-    /** 表の上のページ切替 */
+    /** 互換のため残す。ページ切替は表の下の検索結果行に出す */
     showTopPagination?: boolean;
-    /** 表の下のページ切替 */
+    /** 表の下の検索結果行にページ切替を出す */
     showBottomPagination?: boolean;
-    /** 下段の左（戻るボタンなど）。ページ切替は右に置く */
+    /** 表示件数の下（戻るボタンなど） */
     bottomLeft?: React.ReactNode;
     page?: number;
     pageSize?: number;
@@ -74,11 +73,11 @@ export interface ResultGridProps<T extends { id: string | number }> {
     onCellClicked?: (event: CellClickedEvent<T>) => void;
 }
 
-const resultHeaderStyle: React.CSSProperties = {
+const resultFooterStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    margin: '0 0 4px 0',
+    margin: '12px 0 0 0',
     gap: '1rem',
 };
 
@@ -92,7 +91,7 @@ const pageSizeStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
     gap: '0.5rem',
-    marginLeft: 'auto',
+    marginTop: '8px',
 };
 
 /** 設計書の << 1 2 3 4 5 ... 20 >> */
@@ -168,7 +167,6 @@ function ResultGridInner<T extends { id: string | number }>(
         noRowsShow = '該当するデータがありません。',
         showResultSummary = false,
         showPageSize = false,
-        headerActions,
         pageSizeChoices = PAGE_SIZE_CHOICES,
         showTopPagination = false,
         showBottomPagination = false,
@@ -225,59 +223,12 @@ function ResultGridInner<T extends { id: string | number }>(
         onPageChange?.(1, next);
     };
 
-    const showBottomBar = showBottomPagination || bottomLeft != null;
+    const showPagination = showTopPagination || showBottomPagination;
+    const showResultFooter = showResultSummary || showPagination;
 
     return (
         <div>
-            {(showResultSummary || showPageSize || headerActions != null) && (
-                <div style={resultHeaderStyle}>
-                    {showResultSummary ? (
-                        <div style={resultSummaryStyle}>
-                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                                検索結果：{total}件
-                            </Typography>
-                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                                {rangeStart}－{rangeEnd}件を表示
-                            </Typography>
-                        </div>
-                    ) : (
-                        <span />
-                    )}
-                    {(showPageSize || headerActions != null) && (
-                        <div style={pageSizeStyle}>
-                            {headerActions}
-                            {showPageSize && (
-                            <>
-                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                                表示件数
-                            </Typography>
-                            <Select
-                                size="small"
-                                value={currentSize}
-                                onChange={(event) => changePageSize(Number(event.target.value))}
-                                sx={{ height: 28, minWidth: 64, fontSize: 13, backgroundColor: '#ffffff' }}
-                            >
-                                {pageSizeChoices.map((size) => (
-                                    <MenuItem key={size} value={size} sx={{ fontSize: 13 }}>
-                                        {size}
-                                    </MenuItem>
-                                ))}
-                            </Select>
-                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                                件
-                            </Typography>
-                            </>
-                            )}
-                        </div>
-                    )}
-                </div>
-            )}
-
-            {showTopPagination && (
-                <PageLinks page={currentPage} totalPages={total === 0 ? 0 : totalPages} onChange={changePage} />
-            )}
-
-            <div className="ag-theme-alpine result-grid" style={{ ...tableSx.tableContainer, marginTop: '6px' }}>
+            <div className="ag-theme-alpine result-grid" style={{ ...tableSx.tableContainer, marginTop: 0 }}>
                 <DataGrid<T>
                     ref={gridRef}
                     columnDefs={columnDefs}
@@ -312,19 +263,52 @@ function ResultGridInner<T extends { id: string | number }>(
                 }
             `}</style>
 
-            {showBottomBar && (
-                <div
-                    style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: bottomLeft != null ? 'space-between' : 'flex-end',
-                        marginTop: '12px',
-                    }}
-                >
-                    {bottomLeft ?? <span />}
-                    {showBottomPagination && (
+            {showResultFooter && (
+                <div style={resultFooterStyle}>
+                    {showResultSummary ? (
+                        <div style={resultSummaryStyle}>
+                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                                検索結果：{total}件
+                            </Typography>
+                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                                {rangeStart} - {rangeEnd}件を表示
+                            </Typography>
+                        </div>
+                    ) : (
+                        <span />
+                    )}
+                    {showPagination && (
                         <PageLinks page={currentPage} totalPages={total === 0 ? 0 : totalPages} onChange={changePage} />
                     )}
+                </div>
+            )}
+
+            {showPageSize && (
+                <div style={pageSizeStyle}>
+                    <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                        表示件数
+                    </Typography>
+                    <Select
+                        size="small"
+                        value={currentSize}
+                        onChange={(event) => changePageSize(Number(event.target.value))}
+                        sx={{ height: 28, minWidth: 64, fontSize: 13, backgroundColor: '#ffffff' }}
+                    >
+                        {pageSizeChoices.map((size) => (
+                            <MenuItem key={size} value={size} sx={{ fontSize: 13 }}>
+                                {size}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                    <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                        件
+                    </Typography>
+                </div>
+            )}
+
+            {bottomLeft != null && (
+                <div style={{ display: 'flex', justifyContent: 'flex-start', width: '100%', marginTop: '12px' }}>
+                    {bottomLeft}
                 </div>
             )}
         </div>

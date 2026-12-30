@@ -382,6 +382,14 @@ const P604: React.FC = () => {
                 </SimpleForm>
 
             <CustomCard plain sx={{ width: '100%' }} titleVariant={'body1'} title="検索結果一覧" border={false}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', margin: '0 0 8px 0' }}>
+                    <button style={buttonSx.button} type="button" onClick={handleConfigure}>
+                        設定
+                    </button>
+                    <button style={buttonSx.button} type="button" onClick={() => navigate('/P605')}>
+                        新規追加
+                    </button>
+                </div>
                 <ResultGrid<RelationRow>
                     columnDefs={columnDefs}
                     rowData={rows}
@@ -389,16 +397,6 @@ const P604: React.FC = () => {
                     rowHeight={typeRowHeight}
                     showResultSummary
                     showPageSize
-                    headerActions={
-                        <>
-                            <button style={buttonSx.button} type="button" onClick={handleConfigure}>
-                                設定
-                            </button>
-                            <button style={buttonSx.button} type="button" onClick={() => navigate('/P605')}>
-                                新規追加
-                            </button>
-                        </>
-                    }
                     showBottomPagination
                     page={pageNum}
                     pageSize={pageSize}

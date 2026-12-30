@@ -143,7 +143,7 @@ const LOD_03_5: React.FC = () => {
                 value="/LOD-03-5"
                 onChange={(path) => navigate(path)}
             />
-            <div style={sectionTitleStyle}>検索条件</div>
+            <div style={sectionTitleStyle}>■検索条件</div>
             <SimpleForm
                 key={formVersion}
                 sx={formSx.formContainer}
@@ -193,7 +193,7 @@ const LOD_03_5: React.FC = () => {
                 </div>
             </SimpleForm>
 
-            <div style={resultSectionTitleStyle}>検索結果一覧</div>
+            <div style={resultSectionTitleStyle}>■検索結果一覧</div>
             <ResultGrid<MoveTaskRow>
                 columnDefs={columnDefs}
                 rowData={rows}

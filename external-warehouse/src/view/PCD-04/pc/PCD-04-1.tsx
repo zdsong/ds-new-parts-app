@@ -377,7 +377,15 @@ const PCD_04_1: React.FC = () => {
                 </div>
             </SimpleForm>
 
-            <div style={resultSectionTitleStyle}>検索結果一覧</div>
+            <div style={resultSectionTitleStyle}>■検索結果一覧</div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', margin: '0 0 8px 0' }}>
+                <button style={buttonSx.button} type="button" onClick={() => navigate('/PCD-04-2')}>
+                    入庫依頼登録
+                </button>
+                <button style={buttonSx.button} type="button" onClick={() => navigate('/PCD-04-4')}>
+                    出庫依頼登録
+                </button>
+            </div>
             <ResultGrid<MoveRequestRow>
                 columnDefs={columnDefs}
                 rowData={rows}
@@ -390,16 +398,6 @@ const PCD_04_1: React.FC = () => {
                 onPageChange={setPage}
                 onPageSizeChange={handlePageSizeChange}
                 noRowsShow="該当する移動依頼がありません。"
-                headerActions={
-                    <div style={{ display: 'flex', gap: '1rem' }}>
-                        <button style={buttonSx.button} type="button" onClick={() => navigate('/PCD-04-2')}>
-                            入庫依頼登録
-                        </button>
-                        <button style={buttonSx.button} type="button" onClick={() => navigate('/PCD-04-4')}>
-                            出庫依頼登録
-                        </button>
-                    </div>
-                }
                 bottomLeft={
                     <button type="button" style={buttonSx.backButton} onClick={() => navigate(-1)}>
                         戻る

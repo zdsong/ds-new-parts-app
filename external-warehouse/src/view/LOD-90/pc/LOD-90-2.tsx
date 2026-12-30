@@ -239,7 +239,7 @@ const LOD_90_2: React.FC = () => {
             field: 'locCd',
             flex: 1,
             minWidth: 160,
-            // 一覧のロケ番リンクから更新画面へ遷移する
+            // 一覧のロケ番リンクから詳細画面へ遷移する
             cellRenderer: (params: any) => (
                 <span
                     style={tableSx.linkFontColumn as React.CSSProperties}
@@ -258,7 +258,7 @@ const LOD_90_2: React.FC = () => {
                 <div style={{ display: 'flex', gap: '14px' }}>
                     <span
                         style={tableSx.linkFontColumn as React.CSSProperties}
-                        onClick={() => navigate('/LOD-90-4', { state: { id: params.data.id } })}
+                        onClick={() => navigate('/LOD-90-4', { state: { id: params.data.id, mode: 'edit' } })}
                     >
                         編集
                     </span>

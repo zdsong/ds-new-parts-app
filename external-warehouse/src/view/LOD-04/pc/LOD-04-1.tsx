@@ -32,9 +32,9 @@ import {
 /**
  * 受入履歴一覧画面（LOD-04-1 / PC）
  *
- * 画面イメージ：DS ②受入登録 の受入履歴一覧（PC）。
+ * 画面イメージ：WF LOD_受入管理 の受入履歴一覧。
  * 検索条件は倉庫・受入日・品目CD・品目区分。
- * 検索するまで一覧は出さず、受入番号から詳細を開く。
+ * 受入番号から詳細を開く。
  */
 
 const INITIAL_CONDITION: ReceivingSearchCondition = {
@@ -68,9 +68,7 @@ const LOD_04_1: React.FC = () => {
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [dateRange, setDateRange] = useState({ startDate: '', endDate: '' });
-    // 検索前は一覧を出さない
-    const [searched, setSearched] = useState(false);
-    const [rows, setRows] = useState<ReceivingHistory[]>([]);
+    const [rows, setRows] = useState<ReceivingHistory[]>(() => loadReceivingHistories());
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>(DEFAULT_CATEGORY_OPTIONS);
 
@@ -110,19 +108,17 @@ const LOD_04_1: React.FC = () => {
         };
         setFormValues(next);
         setPage(1);
-        setSearched(true);
         setRows(filterReceivingHistories(loadReceivingHistories(), next));
     };
 
-    /** 検索条件をクリアする。一覧も検索前の状態へ戻す */
+    /** 検索条件をクリアし、履歴をすべて表示する */
     const handleClear = () => {
         setFormValues(INITIAL_CONDITION);
         setFormVersion((version) => version + 1);
         setDateRange({ startDate: '', endDate: '' });
         dateRef.current?.clear?.();
         setPage(1);
-        setSearched(false);
-        setRows([]);
+        setRows(loadReceivingHistories());
     };
 
     /** 受入番号から詳細を開く */
@@ -163,7 +159,7 @@ const LOD_04_1: React.FC = () => {
 
     return (
         <PageContainer title={'受入履歴一覧'} titleUnderline bottomSpace>
-            <div style={sectionTitleStyle}>検索条件</div>
+            <div style={sectionTitleStyle}>■検索条件</div>
             <SimpleForm
                 key={formVersion}
                 sx={formSx.formContainer}
@@ -208,7 +204,7 @@ const LOD_04_1: React.FC = () => {
                 </div>
             </SimpleForm>
 
-            <div style={resultSectionTitleStyle}>検索結果</div>
+            <div style={resultSectionTitleStyle}>■検索結果一覧</div>
             <ResultGrid<ReceivingHistory>
                 columnDefs={columnDefs}
                 rowData={rows}
@@ -223,11 +219,7 @@ const LOD_04_1: React.FC = () => {
                     setPageSize(value);
                     setPage(1);
                 }}
-                noRowsShow={
-                    searched
-                        ? '該当する受入履歴がありません。'
-                        : '検索条件を入力して、検索ボタンを押してください。'
-                }
+                noRowsShow="該当する受入履歴がありません。"
                 bottomLeft={
                     <button type="button" style={buttonSx.backButton} onClick={() => navigate(-1)}>
                         戻る

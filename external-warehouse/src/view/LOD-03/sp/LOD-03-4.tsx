@@ -60,14 +60,19 @@ const LOD_03_4: React.FC<MoveTaskSearchPopupProps> = ({
         <Box sx={{ position: 'fixed', inset: 0, zIndex: 1800, backgroundColor: '#fff', overflow: 'auto' }}>
             <Box sx={spSx.page}>
                 <Box sx={spSx.titleBar}>
-                    <label style={spSx.title}>移動依頼（入庫）の検索条件</label>
+                    <label style={spSx.title}>移動依頼(入庫)検索</label>
                 </Box>
                 <Box sx={spSx.card}>
                     <SimpleForm
                         key={formKey}
                         sx={{ width: '100%', padding: '0', paddingBottom: '0 !important' }}
                         toolbar={false}
-                        defaultValues={condition}
+                        defaultValues={{
+                            sourceWhCd: condition.sourceWhCd,
+                            destWhCd: condition.destWhCd,
+                            plannedDate: { startDate: condition.plannedFrom, endDate: condition.plannedTo },
+                            statuses: condition.statuses,
+                        }}
                         onSubmit={(values: Record<string, unknown>) => {
                             const statuses = Array.isArray(values?.statuses)
                                 ? values.statuses.map((value) => normalizeChoiceValue(value)).filter(Boolean)

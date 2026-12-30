@@ -82,6 +82,8 @@ const LOD_04_3: React.FC = () => {
     const [confirmedRows, setConfirmedRows] = useState<ReceivingHistory[]>([]);
     const [operatorName, setOperatorName] = useState(readOperatorName);
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
+    const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
+    const [warehouseCode, setWarehouseCode] = useState('');
     const [targetOpen, setTargetOpen] = useState(false);
     const [productScanOpen, setProductScanOpen] = useState(false);
     const [partScanOpen, setPartScanOpen] = useState(false);
@@ -94,11 +96,13 @@ const LOD_04_3: React.FC = () => {
     useEffect(() => {
         const loadOptions = async () => {
             try {
-                const [classification, userInfo] = await Promise.all([
+                const [classification, userInfo, warehouse] = await Promise.all([
                     request('post', 'api/common/options', { cmdOptionName: 'bss_classification' }, {}, false, false),
                     request('get', 'api/auth/userInfo', {}, {}, false, false),
+                    request('get', 'api/common/wh/options', {}, {}, false, false),
                 ]);
                 setClassificationOptions(classification?.data || []);
+                setWarehouseOptions(warehouse?.data || []);
                 const nickName = userInfo?.data?.nickName || userInfo?.data?.nick_name || '';
                 if (nickName) {
                     setOperatorName(nickName);
@@ -135,7 +139,7 @@ const LOD_04_3: React.FC = () => {
                     itemName: item.itemName,
                     itemCategory: category,
                     itemCategoryLabel: label,
-                    quantity: 0,
+                    quantity: 1,
                     lotNo: '',
                     firstArticle: false,
                     systemRemark: '',
@@ -177,16 +181,14 @@ const LOD_04_3: React.FC = () => {
         setFormKey((key) => key + 1);
     };
 
-    /** いま表示している品目を受入確定一覧へ 1 件追加する */
+    /** いま表示している品目CDの内容で、受入確定一覧へ 1 件追加する */
     const handleConfirm = () => {
-        if (!current) {
+        if (!current?.itemCode) {
             notify('notify.receiving.item_required', { type: 'warning' });
             return;
         }
-        if (!Number.isFinite(current.quantity) || current.quantity < 1) {
-            notify('notify.receiving.history_quantity_required', { type: 'warning' });
-            return;
-        }
+        const quantity = Number.isFinite(current.quantity) && current.quantity >= 1 ? current.quantity : 1;
+        const warehouseName = warehouseOptions.find((option) => option.key === warehouseCode)?.value || '';
         const rows = loadReceivingHistories();
         const receiptNo = nextReceiptNo([...confirmedRows, ...rows]);
         const saved: ReceivingHistory = {
@@ -196,25 +198,21 @@ const LOD_04_3: React.FC = () => {
             itemName: current.itemName,
             itemCategory: current.itemCategory,
             itemCategoryLabel: current.itemCategoryLabel,
-            quantity: current.quantity,
+            quantity,
             lotNo: product ? current.lotNo : '',
             operatorName,
             firstArticle: current.firstArticle,
             systemRemark: current.systemRemark,
             remark1: current.remark1,
             remark2: current.remark2,
-            warehouseCode: '',
-            warehouseName: '',
+            warehouseCode,
+            warehouseName,
             receivedAt: nowText(),
             palletIssued: false,
             palletNo: '',
         };
         saveReceivingHistories([saved, ...rows]);
         setConfirmedRows((prev) => [...prev, saved]);
-        const nextPending = pendingItems.filter((item) => item.itemCode !== current.itemCode);
-        setPendingItems(nextPending);
-        setSelectedCode(nextPending[0]?.itemCode || '');
-        setFormKey((key) => key + 1);
         notify('notify.receiving.history_registered', { type: 'success', messageArgs: { receiptNo } });
     };
 
@@ -238,6 +236,7 @@ const LOD_04_3: React.FC = () => {
                         systemRemark: current?.systemRemark || '',
                         remark1: current?.remark1 || '',
                         remark2: current?.remark2 || '',
+                        warehouseCode,
                     }}
                 >
                     <div style={formColumn}>
@@ -315,6 +314,16 @@ const LOD_04_3: React.FC = () => {
                             sx={spFormInputSx}
                             disabled={!product}
                             onChange={(value) => updateCurrent({ lotNo: value ?? '' })}
+                        />
+                        <FormInput
+                            type={'filter-select'}
+                            source="warehouseCode"
+                            label="保管先倉庫"
+                            structure="top-bottom"
+                            sx={spFormInputSx}
+                            choices={warehouseOptions}
+                            disabled={!current}
+                            onChange={(value) => setWarehouseCode(normalizeChoiceValue(value))}
                         />
                         <FormInput
                             type={'text'}

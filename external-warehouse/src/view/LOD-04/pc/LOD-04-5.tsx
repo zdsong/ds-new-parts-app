@@ -32,6 +32,13 @@ const ticketSx = {
     input: { marginBottom: 0 },
 };
 
+const noteStyle: React.CSSProperties = {
+    marginLeft: '8px',
+    color: '#5f5f5f',
+    fontSize: '12px',
+    fontWeight: 400,
+};
+
 /** 選択値を取り出す */
 const normalizeChoiceValue = (value: any): string => {
     const normalized = value && typeof value === 'object' ? value.key : value;
@@ -120,16 +127,6 @@ const LOD_04_5: React.FC = () => {
         openDetail(row.receiptNo);
     };
 
-    /** 受入を削除する */
-    const handleDelete = () => {
-        if (!row) {
-            return;
-        }
-        saveReceivingHistories(loadReceivingHistories().filter((item) => item.receiptNo !== row.receiptNo));
-        notify('notify.receiving.history_deleted', { type: 'success' });
-        navigate('/LOD-04-1');
-    };
-
     const pageTitle = editing ? '受入編集' : '受入詳細';
 
     if (!row) {
@@ -145,24 +142,29 @@ const LOD_04_5: React.FC = () => {
         );
     }
 
+    const product = isProductCategory(row.itemCategory, row.itemCategoryLabel);
+
     if (!editing) {
         return (
             <PageContainer title={pageTitle} titleUnderline bottomSpace>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <FormTicket structure="left-right" label="受入番号" value={row.receiptNo || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="品目CD" value={row.itemCode || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="品目名" value={row.itemName || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="品目区分" value={row.itemCategoryLabel || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="数量" value={`${row.quantity}個`} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="ロット番号" value={row.lotNo || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="受入担当者" value={row.operatorName || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="初物フラグ" value={row.firstArticle ? '初物' : '通常'} sx={ticketSx} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+                    <div style={formSx.form2}>
+                        <FormTicket structure="left-right" label="品目CD" value={row.itemCode || '-'} sx={ticketSx} />
+                        <FormTicket structure="left-right" label="品目名" value={row.itemName || '-'} sx={ticketSx} />
+                        <FormTicket structure="left-right" label="品目区分" value={row.itemCategoryLabel || '-'} sx={ticketSx} />
+                        <FormTicket structure="left-right" label="ロット番号" value={row.lotNo || '-'} sx={ticketSx} />
+                        <FormTicket structure="left-right" label="数量" value={`${row.quantity}個`} sx={ticketSx} />
+                        <FormTicket structure="left-right" label="保管先倉庫" value={row.warehouseName || '-'} sx={ticketSx} />
+                    </div>
+                    <FormTicket structure="left-right" label="担当者" value={row.operatorName || '-'} sx={ticketSx} />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        <FormTicket structure="left-right" label="初物フラグ" value="" sx={{ ...ticketSx, width: 'max-content' }} />
+                        <input type="checkbox" checked={Boolean(row.firstArticle)} disabled readOnly />
+                        <span style={noteStyle}>※この日以降の入庫は新仕様</span>
+                    </div>
                     <FormTicket structure="left-right" label="システム備考" value={row.systemRemark || '-'} sx={ticketSx} />
                     <FormTicket structure="left-right" label="備考1" value={row.remark1 || '-'} sx={ticketSx} />
                     <FormTicket structure="left-right" label="備考2" value={row.remark2 || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="保管先倉庫" value={row.warehouseName || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="パレット番号" value={row.palletNo || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="受入日" value={row.receivedAt || '-'} sx={ticketSx} />
                 </div>
                 <div style={buttonSx.formActionBar}>
                     <button style={buttonSx.backButton} type="button" onClick={() => navigate('/LOD-04-1')}>
@@ -191,49 +193,44 @@ const LOD_04_5: React.FC = () => {
                 defaultValues={row}
             >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
-                    <FormTicket structure="left-right" label="受入番号" value={row.receiptNo || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="品目CD" value={row.itemCode || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="品目名" value={row.itemName || '-'} sx={ticketSx} />
-                    <FormTicket structure="left-right" label="品目区分" value={row.itemCategoryLabel || '-'} sx={ticketSx} />
-                    <FormInput type={'number'} source="quantity" label="数量" />
-                    <FormInput
-                        type={'text'}
-                        source="lotNo"
-                        label="ロット番号"
-                        disabled={!isProductCategory(row.itemCategory, row.itemCategoryLabel)}
-                    />
-                    <FormTicket structure="left-right" label="受入担当者" value={row.operatorName || '-'} sx={ticketSx} />
+                    <div style={formSx.form2}>
+                        <FormTicket structure="left-right" label="品目CD" value={row.itemCode || '-'} sx={ticketSx} />
+                        <FormTicket structure="left-right" label="品目名" value={row.itemName || '-'} sx={ticketSx} />
+                        <FormTicket structure="left-right" label="品目区分" value={row.itemCategoryLabel || '-'} sx={ticketSx} />
+                        <FormInput type={'text'} source="lotNo" label="ロット番号" disabled={!product} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <FormInput type={'number'} source="quantity" label="数量" />
+                            <span>個</span>
+                        </div>
+                        <FormInput
+                            type={'filter-select'}
+                            source="warehouseCode"
+                            label="保管先倉庫"
+                            choices={warehouseOptions}
+                        />
+                    </div>
+                    <FormTicket structure="left-right" label="担当者" value={row.operatorName || '-'} sx={ticketSx} />
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <FormTicket structure="left-right" label="初物フラグ" value="" sx={ticketSx} />
+                        <FormTicket structure="left-right" label="初物フラグ" value="" sx={{ ...ticketSx, width: 'max-content' }} />
                         <input
                             type="checkbox"
                             checked={firstArticle}
                             onChange={(event) => setFirstArticle(event.target.checked)}
                         />
+                        <span style={noteStyle}>※この日以降の入庫は新仕様</span>
                     </div>
                     <FormInput type={'text'} source="systemRemark" label="システム備考" multiline inputHeight={80} />
                     <FormInput type={'text'} source="remark1" label="備考1" multiline inputHeight={80} />
                     <FormInput type={'text'} source="remark2" label="備考2" multiline inputHeight={80} />
-                    <FormInput
-                        type={'filter-select'}
-                        source="warehouseCode"
-                        label="保管先倉庫"
-                        choices={warehouseOptions}
-                    />
                 </div>
             </SimpleForm>
             <div style={buttonSx.formActionBar}>
                 <button style={buttonSx.backButton} type="button" onClick={() => openDetail(row.receiptNo)}>
                     戻る
                 </button>
-                <div style={{ display: 'flex', gap: '1rem' }}>
-                    <button style={buttonSx.button} type="button" onClick={handleDelete}>
-                        削除
-                    </button>
-                    <button style={buttonSx.button} type="submit" form="lod-04-5-form">
-                        更新
-                    </button>
-                </div>
+                <button style={buttonSx.button} type="submit" form="lod-04-5-form">
+                    更新
+                </button>
             </div>
         </PageContainer>
     );

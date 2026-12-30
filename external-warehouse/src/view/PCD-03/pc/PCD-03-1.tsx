@@ -148,7 +148,7 @@ const PCD_03_1: React.FC = () => {
 
     return (
         <PageContainer title={'受入依頼一覧'} titleUnderline bottomSpace>
-            <div style={sectionTitleStyle}>検索条件</div>
+            <div style={sectionTitleStyle}>■検索条件</div>
             <SimpleForm
                 key={formVersion}
                 sx={formSx.formContainer}
@@ -192,7 +192,12 @@ const PCD_03_1: React.FC = () => {
                 </div>
             </SimpleForm>
 
-            <div style={resultSectionTitleStyle}>検索結果一覧</div>
+            <div style={resultSectionTitleStyle}>■検索結果一覧</div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '0 0 8px 0' }}>
+                <button style={buttonSx.button} type="button" onClick={() => navigate('/PCD-03-2')}>
+                    受入依頼登録
+                </button>
+            </div>
             <ResultGrid<ReceivingRequest>
                 columnDefs={columnDefs}
                 rowData={rows}
@@ -207,11 +212,6 @@ const PCD_03_1: React.FC = () => {
                     setPageSize(value);
                     setPage(1);
                 }}
-                headerActions={
-                    <button style={buttonSx.button} type="button" onClick={() => navigate('/PCD-03-2')}>
-                        受入依頼登録
-                    </button>
-                }
                 noRowsShow="該当する受入依頼がありません。"
                 bottomLeft={
                     <button type="button" style={buttonSx.backButton} onClick={() => navigate(-1)}>

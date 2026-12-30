@@ -27,10 +27,10 @@ const LOD_04_4: React.FC<TargetSelectPopupProps> = ({ open, onClose, onSelect })
                 <div style={{ margin: '8px 0 16px', fontSize: '14px' }}>読み取るものを選択してください</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <button type="button" style={{ ...spSx.choiceButton, width: '100%' }} onClick={() => onSelect('product')}>
-                        製品(JANコード)
+                        製品（JANコード）
                     </button>
                     <button type="button" style={{ ...spSx.choiceButton, width: '100%' }} onClick={() => onSelect('part')}>
-                        部品(品目コード)
+                        部品（品目コード）
                     </button>
                     <button type="button" style={spSx.secondaryButton} onClick={onClose}>
                         閉じる

@@ -215,16 +215,16 @@ const LOD_05_1: React.FC = () => {
                     setPage(1);
                 }}
                 selectionMode="multiple"
-                headerActions={
-                    <button style={buttonSx.button} type="button" onClick={handlePrint}>
-                        パレット番号出力
-                    </button>
-                }
                 noRowsShow="該当するパレットがありません。"
                 bottomLeft={
-                    <button type="button" style={buttonSx.backButton} onClick={() => navigate(-1)}>
-                        戻る
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                        <button type="button" style={buttonSx.backButton} onClick={() => navigate(-1)}>
+                            戻る
+                        </button>
+                        <button style={buttonSx.button} type="button" onClick={handlePrint}>
+                            パレット番号出力
+                        </button>
+                    </div>
                 }
             />
         </PageContainer>

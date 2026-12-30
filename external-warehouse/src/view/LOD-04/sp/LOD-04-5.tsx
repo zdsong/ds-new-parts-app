@@ -127,16 +127,6 @@ const LOD_04_5: React.FC = () => {
         openDetail(row.receiptNo);
     };
 
-    /** 受入を削除する */
-    const handleDelete = () => {
-        if (!row) {
-            return;
-        }
-        saveReceivingHistories(loadReceivingHistories().filter((item) => item.receiptNo !== row.receiptNo));
-        notify('notify.receiving.history_deleted', { type: 'success' });
-        navigate('/LOD-04-1');
-    };
-
     /** パレット番号発番へ進む */
     const openPalletIssue = () => {
         if (!row) {
@@ -166,21 +156,29 @@ const LOD_04_5: React.FC = () => {
                 </Box>
                 <div style={spSx.empty}>受入履歴が見つかりません。</div>
                 <Box sx={spSx.bottomActionBar}>
-                    <Box component="button" type="button" sx={spSx.backButton} onClick={() => navigate('/LOD-04-1')}>
-                        戻る
-                    </Box>
+                    <button type="button" style={spSx.secondaryButton} onClick={() => navigate('/Top')}>
+                        TOPへ戻る
+                    </button>
                 </Box>
             </Box>
         );
     }
 
     const product = isProductCategory(row.itemCategory, row.itemCategoryLabel);
+    const showPalletIssue = !editing && isExternalWarehouse(row.warehouseName) && !row.palletIssued;
 
     return (
         <Box sx={spSx.page}>
             <Box sx={spSx.titleBar}>
                 <label style={spSx.title}>{editing ? '受入編集' : '受入詳細'}</label>
             </Box>
+            {showPalletIssue && (
+                <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '8px 0' }}>
+                    <button type="button" style={{ ...spSx.secondaryButton, width: 'auto', padding: '0 12px' }} onClick={openPalletIssue}>
+                        パレット番号発番
+                    </button>
+                </div>
+            )}
             <Box sx={spSx.card}>
                 <SimpleForm
                     key={formKey}
@@ -191,7 +189,6 @@ const LOD_04_5: React.FC = () => {
                     defaultValues={row}
                 >
                     <div style={formColumn}>
-                        <FormInput type={'text'} source="receiptNo" label="受入番号" structure="top-bottom" sx={spFormInputSx} disabled />
                         <FormInput type={'text'} source="itemCode" label="品目CD" structure="top-bottom" sx={spFormInputSx} disabled />
                         <FormInput type={'text'} source="itemName" label="品目名" structure="top-bottom" sx={spFormInputSx} disabled />
                         <FormInput
@@ -216,6 +213,15 @@ const LOD_04_5: React.FC = () => {
                             structure="top-bottom"
                             sx={spFormInputSx}
                             disabled={!editing || !product}
+                        />
+                        <FormInput
+                            type={'select'}
+                            source="warehouseCode"
+                            label="保管先倉庫"
+                            structure="top-bottom"
+                            sx={spFormInputSx}
+                            choices={warehouseOptions}
+                            disabled={!editing}
                         />
                         <FormInput
                             type={'text'}
@@ -269,43 +275,13 @@ const LOD_04_5: React.FC = () => {
                             inputHeight={80}
                             disabled={!editing}
                         />
-                        <FormInput
-                            type={'select'}
-                            source="warehouseCode"
-                            label="保管先倉庫"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            choices={warehouseOptions}
-                            disabled={!editing}
-                        />
-                        {editing && (
-                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                <button
-                                    type="button"
-                                    style={{ ...spSx.link, border: 'none', background: 'transparent' }}
-                                    onClick={handleDelete}
-                                >
-                                    削除
-                                </button>
-                            </div>
-                        )}
                     </div>
                 </SimpleForm>
             </Box>
             <Box sx={{ ...spSx.bottomActionBar, justifyContent: 'space-between' }}>
-                <Box
-                    component="button"
-                    type="button"
-                    sx={spSx.backButton}
-                    onClick={() => (editing ? openDetail(row.receiptNo) : navigate('/LOD-04-1'))}
-                >
-                    戻る
-                </Box>
-                {!editing && isExternalWarehouse(row.warehouseName) && !row.palletIssued && (
-                    <button type="button" style={{ ...spSx.secondaryButton, width: 'auto', padding: '0 12px' }} onClick={openPalletIssue}>
-                        パレット番号発番
-                    </button>
-                )}
+                <button type="button" style={spSx.secondaryButton} onClick={() => navigate('/Top')}>
+                    TOPへ戻る
+                </button>
                 {!editing && (
                     <button
                         type="button"
@@ -322,13 +298,6 @@ const LOD_04_5: React.FC = () => {
                     </button>
                 )}
             </Box>
-            {!editing && (
-                <Box sx={spSx.bottomActionBar}>
-                    <Box component="button" type="button" sx={spSx.backButton} onClick={() => navigate('/Top')}>
-                        TOPへ戻る
-                    </Box>
-                </Box>
-            )}
         </Box>
     );
 };
