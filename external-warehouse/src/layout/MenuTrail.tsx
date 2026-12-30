@@ -100,6 +100,10 @@ const nextSteps = (pathname: string, previous: TrailStep[], entry: string): Trai
  * 在庫一覧から在庫詳細へ進んだ場合など、メニュー項目が無い画面でも階層を残す。
  */
 const SCREEN_TITLES: Record<string, string> = {
+  'PCD-03-1': '受入依頼一覧',
+  'PCD-03-2': '受入依頼登録',
+  'PCD-03-3-1': '受入依頼詳細',
+  'PCD-03-3-2': '受入依頼編集',
   P010: '品目詳細',
   P404: '移動依頼（出庫）詳細',
   P502: '在庫詳細（品目）',

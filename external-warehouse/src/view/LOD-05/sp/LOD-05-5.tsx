@@ -72,7 +72,7 @@ const EMPTY_PALLET: PalletFormData = {
     assigneeName: '',
 };
 
-const SP305: React.FC = () => {
+const LOD_05_5: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const notify = useNotify();
@@ -737,4 +737,4 @@ const SP305: React.FC = () => {
     );
 };
 
-export default SP305;
+export default LOD_05_5;

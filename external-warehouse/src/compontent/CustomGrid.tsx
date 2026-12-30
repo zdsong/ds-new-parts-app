@@ -96,6 +96,10 @@ export const UniversalDataGrid = forwardRef(
           suppressFilter: true,
           headerComponent: GridChoiceHeader,
           cellRenderer: GridChoiceCheckbox,
+          // チェック欄のクリックを行クリック選択にしない
+          cellRendererParams: {
+            suppressMouseEventHandling: () => true,
+          },
           valueGetter: () => null, // fieldを設定しない
         };
       }
@@ -197,6 +201,8 @@ export const UniversalDataGrid = forwardRef(
       rowHeight: 35,
       suppressRowClickSelection: selectionMode !== 'multiple',
       rowSelection: selectionMode === 'multiple' ? 'multiple' : 'single',
+      // 複数選択では、行をクリックしても他の選択を外さない
+      rowMultiSelectWithClick: selectionMode === 'multiple',
       suppressHorizontalScroll: true,
     }), [gridOptions, headerHeight, selectionMode]);
 

@@ -64,26 +64,32 @@ import S061 from './view/system/S061';
 import S090 from './view/system/S090';
 import S091 from './view/system/S091';
 import S095 from './view/system/S095';
-import P403 from './view/PCD-04/pc/PCD-04-1';
-import P404 from './view/PCD-04/pc/PCD-04-5';
-import P401 from './view/PCD-04/pc/PCD-04-4';
+import PCD_03_1 from './view/PCD-03/pc/PCD-03-1';
+import PCD_03_2 from './view/PCD-03/pc/PCD-03-2';
+import PCD_03_3_1 from './view/PCD-03/pc/PCD-03-3-1';
+import PCD_03_3_2 from './view/PCD-03/pc/PCD-03-3-2';
+import PCD_04_1 from './view/PCD-04/pc/PCD-04-1';
+import PCD_04_5 from './view/PCD-04/pc/PCD-04-5';
+import PCD_04_4 from './view/PCD-04/pc/PCD-04-4';
 import P501 from './view/P501';
 import P502 from './view/P502';
 import P503 from './view/P503';
-import SP302 from './view/LOD-99/sp/LOD-99-3';
-import SP301 from './view/LOD-05/sp/LOD-05-3';
-import SP304 from './view/LOD-05/sp/LOD-05-1';
-import SP305 from './view/LOD-05/sp/LOD-05-5';
-import SP401 from './view/LOD-06/sp/LOD-06-1';
-import SP501 from './view/LOD-07/sp/LOD-07-1';
+import LOD_99_3 from './view/LOD-99/sp/LOD-99-3';
+import LOD_05_3 from './view/LOD-05/sp/LOD-05-3';
+import LOD_05_1 from './view/LOD-05/sp/LOD-05-1';
+import LOD_05_5 from './view/LOD-05/sp/LOD-05-5';
+import LOD_06_1 from './view/LOD-06/sp/LOD-06-1';
+import LOD_07_1 from './view/LOD-07/sp/LOD-07-1';
 import SP701 from './view/SP701';
-import P601 from './view/LOD-90/pc/LOD-90-2';
-import P602 from './view/LOD-90/pc/LOD-90-3';
-import P603 from './view/LOD-90/pc/LOD-90-4';
+import LOD_90_2 from './view/LOD-90/pc/LOD-90-2';
+import LOD_90_3 from './view/LOD-90/pc/LOD-90-3';
+import LOD_90_4 from './view/LOD-90/pc/LOD-90-4';
 import P604 from './view/P604';
 import P605 from './view/P605';
 import P606 from './view/P606';
-import Top from './view/Top';
+import PcMenuPage from './view/common/pc/menuPage';
+import SpMenuPage from './view/common/sp/menuPage';
+import { useIsMobile } from './utils/deviceUtil';
 
 
 const i18nProvider = polyglotI18nProvider(() => ({ ...japaneseMessages, notify: notifyMessages }), 'jp');
@@ -137,6 +143,12 @@ const theme = createTheme({
     }
   }
 });
+
+/** ログイン後の初期表示。端末幅で PC／SP のメニュー画面を切り替える */
+const MenuPageRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <SpMenuPage /> : <PcMenuPage />;
+};
 
 const RequireAuth = () => {
   const { authenticated } = useAuthState<Error>();
@@ -198,7 +210,7 @@ const App = () => {
             <Route element={<RequireAuth />}>
               {/* ログイン後の初期表示（ホーム） */}
               <Route path="/" element={<Navigate to={HOME_ROUTE} replace />} />
-              <Route path="/Top" element={<Top />} />
+              <Route path="/Top" element={<MenuPageRoute />} />
               <Route path="/P001" element={<Navigate to={HOME_ROUTE} replace />} />
 
               <Route path="/C013">
@@ -242,20 +254,26 @@ const App = () => {
               </Route>
 
               {/* ①パレット番号管理（SP）：品目検索〜パレット情報詳細 */}
-              <Route path="/SP302" element={<SP302 />} />
-              <Route path="/SP301" element={<SP301 />} />
-              <Route path="/SP304" element={<SP304 />} />
-              <Route path="/SP305" element={<SP305 />} />
+              <Route path="/SP302" element={<LOD_99_3 />} />
+              <Route path="/SP301" element={<LOD_05_3 />} />
+              <Route path="/SP304" element={<LOD_05_1 />} />
+              <Route path="/SP305" element={<LOD_05_5 />} />
 
               {/* ロケ入庫登録：パレット番号と入庫ロケを読み取って確定する */}
-              <Route path="/SP401" element={<SP401 />} />
+              <Route path="/SP401" element={<LOD_06_1 />} />
               {/* ロケ番出庫登録：当日出庫をロケ順に表示し、パレット番号を照合して確定する */}
-              <Route path="/SP501" element={<SP501 />} />
+              <Route path="/SP501" element={<LOD_07_1 />} />
               {/* 倉庫内移動：パレット番号と先ロケを読み取って確定する */}
               <Route path="/SP701" element={<SP701 />} />
 
+              {/* 受入依頼：一覧・登録・詳細・編集 */}
+              <Route path="/PCD-03-1" element={<PCD_03_1 />} />
+              <Route path="/PCD-03-2" element={<PCD_03_2 />} />
+              <Route path="/PCD-03-3-1" element={<PCD_03_3_1 />} />
+              <Route path="/PCD-03-3-2" element={<PCD_03_3_2 />} />
+
               {/* ②移動依頼管理：①行田工場から外部倉庫へ移動する場合（出庫） */}
-              <Route path="/P401" element={<P401 />} />
+              <Route path="/P401" element={<PCD_04_4 />} />
               {/* ④在庫管理：在庫一覧（部品） */}
               <Route path="/P501" element={<P501 />} />
               {/* ④在庫管理：在庫詳細（品目） */}
@@ -263,13 +281,13 @@ const App = () => {
               {/* ④在庫管理：在庫詳細（ロケ番） */}
               <Route path="/P503" element={<P503 />} />
               {/* ②移動依頼管理：2. 移動依頼を確認する（生産管理） */}
-              <Route path="/P403" element={<P403 />} />
-              <Route path="/P404" element={<P404 />} />
+              <Route path="/P403" element={<PCD_04_1 />} />
+              <Route path="/P404" element={<PCD_04_5 />} />
 
               {/* ⑤ロケ番マスタ：一覧・新規登録・更新 */}
-              <Route path="/P601" element={<P601 />} />
-              <Route path="/P602" element={<P602 />} />
-              <Route path="/P603" element={<P603 />} />
+              <Route path="/P601" element={<LOD_90_2 />} />
+              <Route path="/P602" element={<LOD_90_3 />} />
+              <Route path="/P603" element={<LOD_90_4 />} />
               {/* マスター：ユーザー倉庫関係 一覧・新規・更新 */}
               <Route path="/P604" element={<P604 />} />
               <Route path="/P605" element={<P605 />} />

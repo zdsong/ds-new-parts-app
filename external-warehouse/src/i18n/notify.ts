@@ -119,6 +119,16 @@ const notifyMessages = {
         move_delete_failed: '移動登録の削除に失敗しました。',
         registered_demo: '移動依頼 %{requestNo} を登録しました（デモのため送信はしていません）。',
     },
+    receiving: {
+        warehouse_required: '受入倉庫を選択してください。',
+        date_required: '納品予定日を入力してください。',
+        items_required: '品目を追加してください。',
+        quantity_required: '入庫数は 1 以上を入力してください。',
+        select_items: '追加する品目を選択してください。',
+        not_editable: '受入完了のため、編集できません。',
+        registered: '受入依頼 %{requestNo} を登録しました。',
+        updated: '受入依頼を更新しました。',
+    },
     userRelation: {
         select_warehouse: '保管倉庫を選択してください。',
         select_type: '関係タイプを1つ以上選択してください。',

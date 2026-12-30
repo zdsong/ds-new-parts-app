@@ -1,0 +1,127 @@
+import React from 'react';
+import { Box } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
+
+import { tableSx } from '../../../styles/commonSX';
+import { spSx } from '../../../styles/spSx';
+
+/**
+ * SP メニュー画面（menuPage）
+ *
+ * ログイン後の初期表示。件数はバックエンド未接続のため仮の値を出す。
+ * 遷移先がまだ無い項目は、表示だけして画面遷移しない。
+ */
+
+interface MenuLink {
+    text: string;
+    path?: string;
+}
+
+interface MenuButton {
+    label: string;
+    path?: string;
+}
+
+const LOGISTICS_LINKS: MenuLink[] = [
+    { text: '本日受入予定の入庫依頼が3件あります', path: '/PCD-03-1' },
+    { text: '期日が過ぎた入庫依頼が1件あります', path: '/PCD-03-1' },
+    { text: '本日移動希望の移動(入庫)依頼が2件あります', path: '/SP301' },
+    { text: '期日が過ぎた移動(入庫)依頼が1件あります', path: '/SP301' },
+    { text: '本日出庫予定の移動(出庫)依頼が2件あります', path: '/SP501' },
+    { text: '期日を過ぎた移動(出庫)依頼が1件あります', path: '/SP501' },
+];
+
+const WAREHOUSE_LINKS: MenuLink[] = [
+    { text: '入庫予定の品目が4件あります', path: '/SP304' },
+    { text: '本日出庫予定の出庫依頼が2件あります', path: '/SP501' },
+    { text: '期日を過ぎた出庫依頼が1件あります', path: '/SP501' },
+];
+
+const LOGISTICS_BUTTONS: MenuButton[] = [
+    { label: '受入登録' },
+];
+
+const WAREHOUSE_BUTTONS: MenuButton[] = [
+    { label: 'ロケ入庫登録', path: '/SP401' },
+    { label: '倉庫内移動', path: '/SP701' },
+];
+
+const COMMON_BUTTONS: MenuButton[] = [
+    { label: 'パレット番号発番', path: '/SP301' },
+    { label: 'ロケ出庫登録', path: '/SP501' },
+];
+
+/**
+ * 他の SP 画面と同じ主ボタン。
+ * メニューでは文字数で幅が変わらないよう、幅だけ揃える。
+ */
+const menuButtonStyle: React.CSSProperties = {
+    ...spSx.primaryButton,
+    flex: 'none',
+    width: 'min(280px, 80%)',
+    maxWidth: 'none',
+};
+
+const menuPage: React.FC = () => {
+    const navigate = useNavigate();
+
+    /** 遷移先がある項目だけ画面を開く */
+    const openPath = (path?: string) => {
+        if (path) {
+            navigate(path);
+        }
+    };
+
+    const renderLinks = (links: MenuLink[]) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
+            {links.map((link) => (
+                <span
+                    key={link.text}
+                    style={{
+                        ...(tableSx.linkFontColumn as React.CSSProperties),
+                        cursor: link.path ? 'pointer' : 'default',
+                    }}
+                    onClick={() => openPath(link.path)}
+                >
+                    {link.text}
+                </span>
+            ))}
+        </div>
+    );
+
+    const renderButtons = (buttons: MenuButton[]) => (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+            {buttons.map((button) => (
+                <button
+                    key={button.label}
+                    style={menuButtonStyle}
+                    type="button"
+                    onClick={() => openPath(button.path)}
+                >
+                    {button.label}
+                </button>
+            ))}
+        </div>
+    );
+
+    return (
+        <Box sx={spSx.page}>
+            <Box sx={spSx.titleBar}>
+                <label style={spSx.title}>メニュー</label>
+            </Box>
+
+            <div style={spSx.sectionTitle}>■物流</div>
+            {renderLinks(LOGISTICS_LINKS)}
+            {renderButtons(LOGISTICS_BUTTONS)}
+
+            <div style={{ ...spSx.sectionTitle, marginTop: '16px' }}>■外部倉庫</div>
+            {renderLinks(WAREHOUSE_LINKS)}
+            {renderButtons(WAREHOUSE_BUTTONS)}
+
+            <div style={{ ...spSx.sectionTitle, marginTop: '16px' }}>■共通</div>
+            {renderButtons(COMMON_BUTTONS)}
+        </Box>
+    );
+};
+
+export default menuPage;

@@ -171,7 +171,7 @@ const toSearchItem = (row: ApiCandidateRow): SearchItem => {
     };
 };
 
-const P401: React.FC = () => {
+const PCD_04_4: React.FC = () => {
     const notify = useNotify();
     const navigate = useNavigate();
     const { request } = useApiRequest();
@@ -764,4 +764,4 @@ const P401: React.FC = () => {
     );
 };
 
-export default P401;
+export default PCD_04_4;

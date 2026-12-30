@@ -199,7 +199,7 @@ const toSearchItem = (row: ApiCandidateRow): SearchItem => ({
     quantity: Number(row.qty ?? 0),
 });
 
-const P404: React.FC = () => {
+const PCD_04_5: React.FC = () => {
     const notify = useNotify();
     const navigate = useNavigate();
     const location = useLocation();
@@ -923,4 +923,4 @@ const P404: React.FC = () => {
     );
 };
 
-export default P404;
+export default PCD_04_5;

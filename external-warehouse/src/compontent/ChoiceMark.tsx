@@ -6,20 +6,29 @@ import { choiceMarkSx } from '../styles/commonSX';
 
 /** 一覧の選択列。フォームの複数選択と同じ印にする */
 export const GridChoiceCheckbox = (params: ICellRendererParams) => {
-    const [checked, setChecked] = useState(!!params.node.isSelected());
+    // 選択変更のたびに描き直し、チェック状態を行の選択と一致させる
+    const [, setRevision] = useState(0);
 
     useEffect(() => {
-        const sync = () => setChecked(!!params.node.isSelected());
+        const sync = () => setRevision((revision) => revision + 1);
         params.node.addEventListener('rowSelected', sync);
         return () => params.node.removeEventListener('rowSelected', sync);
     }, [params.node]);
+
+    const checked = !!params.node?.isSelected();
+
+    // 行クリック選択へ伝えない。伝わると複数選択が1件だけになる
+    const stopGridMouse = (event: React.MouseEvent) => {
+        event.stopPropagation();
+    };
 
     return (
         <Checkbox
             size="small"
             sx={choiceMarkSx}
             checked={checked}
-            onClick={(event) => event.stopPropagation()}
+            onMouseDown={stopGridMouse}
+            onClick={stopGridMouse}
             onChange={(event) => params.node.setSelected(event.target.checked)}
         />
     );

@@ -164,7 +164,7 @@ const toOutboundItem = (row: Record<string, unknown>): OutboundItem => ({
  * 先に在庫があるかを確認し、在庫があるときだけ本日の移動依頼を表示する。
  * 出庫すると移動依頼を移動予定にし、在庫数量を減らして在庫履歴を残す。
  */
-const SP501: React.FC = () => {
+const LOD_07_1: React.FC = () => {
     const notify = useNotify();
     const { request } = useApiRequest();
     const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -663,4 +663,4 @@ const SP501: React.FC = () => {
     );
 };
 
-export default SP501;
+export default LOD_07_1;

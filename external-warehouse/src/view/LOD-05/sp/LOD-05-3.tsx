@@ -98,7 +98,7 @@ const consumeSkipRestoredInput = (): boolean => {
     return skip;
 };
 
-const SP301: React.FC = () => {
+const LOD_05_3: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const notify = useNotify();
@@ -807,4 +807,4 @@ const SP301: React.FC = () => {
     );
 };
 
-export default SP301;
+export default LOD_05_3;

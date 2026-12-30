@@ -184,10 +184,12 @@ export const getSelectionColumnStyles = (
 export const getGridBaseOptions = <T extends BaseItemColumn>(
     rowHeight: number,
     selectionMode: 'single' | 'multiple' | 'none',
-  ): Pick<GridOptions<T>, 'rowHeight' | 'suppressRowClickSelection' | 'rowSelection' | 'headerHeight'> => ({
+  ): Pick<GridOptions<T>, 'rowHeight' | 'suppressRowClickSelection' | 'rowSelection' | 'rowMultiSelectWithClick' | 'headerHeight'> => ({
     rowHeight,
     suppressRowClickSelection: selectionMode !== 'multiple',
     rowSelection: selectionMode === 'multiple' ? 'multiple' : 'single',
+    // 複数選択では、行をクリックしても他の選択を外さない
+    rowMultiSelectWithClick: selectionMode === 'multiple',
     headerHeight: 40,
   });
 

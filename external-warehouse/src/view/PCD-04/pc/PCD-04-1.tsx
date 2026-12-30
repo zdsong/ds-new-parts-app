@@ -113,7 +113,7 @@ const normalizeChoiceValue = (value: any): string => {
 /** 数字だけを取り出す（日付は「2026/10/01」と「2026-10-01」が混在するため比較用に使う） */
 const digitsOnly = (value: string): string => (value || '').replace(/[^0-9]/g, '');
 
-const P403: React.FC = () => {
+const PCD_04_1: React.FC = () => {
     const notify = useNotify();
     const navigate = useNavigate();
     const { request } = useApiRequest();
@@ -404,4 +404,4 @@ const linkStyle: React.CSSProperties = {
     color: 'var(--mui-page-header-color)',
 };
 
-export default P403;
+export default PCD_04_1;

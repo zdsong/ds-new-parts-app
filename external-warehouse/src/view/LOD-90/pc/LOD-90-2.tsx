@@ -70,7 +70,7 @@ const normalizeChoiceValue = (value: any): string => {
 // 編集画面から戻った直後は、取得前の空一覧で表の下に空行が出ないよう前回の行を出す
 let locationListCache: LocationRow[] | null = null;
 
-const P601: React.FC = () => {
+const LOD_90_2: React.FC = () => {
     const navigate = useNavigate();
     const { request } = useApiRequest();
     const isNarrow = useMediaQuery('(max-width: 900px)');
@@ -475,4 +475,4 @@ const P601: React.FC = () => {
     );
 };
 
-export default P601;
+export default LOD_90_2;

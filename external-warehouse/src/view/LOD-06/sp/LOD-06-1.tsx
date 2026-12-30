@@ -162,7 +162,7 @@ const formatQuantity = (value: number): string => {
  * 入庫ロケは、ロケーションマスタに存在し、移動先倉庫のロケだけ読み取れる。
  * 確定でパレット状態を入庫にし、在庫情報詳細と在庫履歴を登録する。
  */
-const SP401: React.FC = () => {
+const LOD_06_1: React.FC = () => {
     const notify = useNotify();
     const { request } = useApiRequest();
     const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -765,4 +765,4 @@ const SP401: React.FC = () => {
     );
 };
 
-export default SP401;
+export default LOD_06_1;

@@ -272,6 +272,10 @@ const DataGrid = forwardRef(
           // 見出しのチェックで、表示中の行をまとめて選ぶ
           headerComponent: GridChoiceHeader,
           cellRenderer: GridChoiceCheckbox,
+          // チェック欄のクリックを行クリック選択にしない
+          cellRendererParams: {
+            suppressMouseEventHandling: () => true,
+          },
           valueGetter: () => null,
         };
       }

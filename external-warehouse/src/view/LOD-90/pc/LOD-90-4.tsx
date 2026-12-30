@@ -53,7 +53,7 @@ const normalizeChoiceValue = (value: any): string => {
     return normalized === undefined || normalized === null ? '' : String(normalized);
 };
 
-const P603: React.FC = () => {
+const LOD_90_4: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { request } = useApiRequest();
@@ -277,4 +277,4 @@ const P603: React.FC = () => {
     );
 };
 
-export default P603;
+export default LOD_90_4;

@@ -63,7 +63,7 @@ const toDateText = (value: unknown): string => {
 // 1 ページあたりの表示件数（スマートフォンで見やすい件数にする）
 const PAGE_SIZE = 5;
 
-const SP304: React.FC = () => {
+const LOD_05_1: React.FC = () => {
     const navigate = useNavigate();
     const { request } = useApiRequest();
 
@@ -446,4 +446,4 @@ const SP304: React.FC = () => {
     );
 };
 
-export default SP304;
+export default LOD_05_1;

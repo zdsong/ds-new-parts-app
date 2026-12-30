@@ -60,7 +60,7 @@ const formColumn: React.CSSProperties = {
     minWidth: 0,
 };
 
-const SP302: React.FC = () => {
+const LOD_99_3: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const notify = useNotify();
@@ -424,4 +424,4 @@ const SP302: React.FC = () => {
     );
 };
 
-export default SP302;
+export default LOD_99_3;
