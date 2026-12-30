@@ -58,12 +58,6 @@ const noteStyle: React.CSSProperties = {
     fontWeight: 400,
 };
 
-/** 読取・品目検索・確定で使うボタン幅 */
-const actionButtonWidth: React.CSSProperties = {
-    flex: '0 0 auto',
-    width: 'clamp(120px, 42%, 160px)',
-};
-
 /** ログインユーザーのニックネーム（担当者） */
 const readOperatorName = (): string => {
     try {
@@ -250,14 +244,14 @@ const LOD_04_3: React.FC = () => {
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', width: '100%' }}>
                             <button
                                 type="button"
-                                style={{ ...spSx.primaryButton, ...actionButtonWidth }}
+                                style={spSx.primaryButton}
                                 onClick={() => setTargetOpen(true)}
                             >
                                 読取
                             </button>
                             <button
                                 type="button"
-                                style={{ ...spSx.primaryButton, ...actionButtonWidth }}
+                                style={spSx.primaryButton}
                                 onClick={() => setSearchOpen(true)}
                             >
                                 品目検索
@@ -423,18 +417,14 @@ const LOD_04_3: React.FC = () => {
             <Box sx={{ ...spSx.bottomActionBar, justifyContent: 'space-between' }}>
                 <button
                     type="button"
-                    style={{ ...spSx.secondaryButton, ...actionButtonWidth, width: 'clamp(120px, 45%, 170px)' }}
+                    style={spSx.secondaryButton}
                     onClick={() => navigate('/Top')}
                 >
                     TOPへ戻る
                 </button>
                 <button
                     type="button"
-                    style={{
-                        ...(current ? spSx.primaryButton : spSx.buttonDisabled),
-                        ...actionButtonWidth,
-                        width: 'clamp(120px, 45%, 170px)',
-                    }}
+                    style={current ? spSx.primaryButton : { ...spSx.primaryButton, ...spSx.buttonDisabled }}
                     disabled={!current}
                     onClick={handleConfirm}
                 >

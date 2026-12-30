@@ -577,11 +577,7 @@ const LOD_05_3: React.FC = () => {
                         </Box>
                         <button
                             type="button"
-                            style={{
-                                ...spSx.secondaryButton,
-                                flex: '0 0 auto',
-                                width: 'clamp(120px, 45%, 170px)',
-                            }}
+                            style={spSx.secondaryButton}
                             onClick={handleContinue}
                         >
                             続けて発番
@@ -590,8 +586,6 @@ const LOD_05_3: React.FC = () => {
                             type="button"
                             style={{
                                 ...spSx.primaryButton,
-                                flex: '0 0 auto',
-                                width: 'clamp(120px, 45%, 170px)',
                                 opacity: printing ? 0.6 : 1,
                                 cursor: printing ? 'not-allowed' : 'pointer',
                             }}
@@ -641,24 +635,23 @@ const LOD_05_3: React.FC = () => {
                 >
                     <div style={formColumn}>
                         <div style={spSx.field}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%', flexWrap: 'wrap' }}>
                                 <span style={spSx.fieldLabel}>品目CD</span>
                                 <button
                                     type="button"
-                                    style={{ ...spSx.smallButton, marginLeft: 0 }}
+                                    style={spSx.primaryButton}
                                     onClick={() => lookupItem()}
                                 >
                                     読取
                                 </button>
                                 <button
                                     type="button"
-                                    style={{ ...spSx.smallButton, marginLeft: 0 }}
+                                    style={spSx.primaryButton}
                                     onClick={() => setScanOpen(true)}
                                 >
                                     納品書
                                 </button>
-                                <span style={{ flex: 1 }} />
-                                <button type="button" style={spSx.smallButton} onClick={handleSearchItem}>
+                                <button type="button" style={spSx.primaryButton} onClick={handleSearchItem}>
                                     品目検索
                                 </button>
                             </div>
@@ -776,8 +769,6 @@ const LOD_05_3: React.FC = () => {
                                 type="button"
                                 style={{
                                     ...spSx.primaryButton,
-                                    flex: '0 0 auto',
-                                    width: 'clamp(120px, 45%, 170px)',
                                     opacity: submitting ? 0.6 : 1,
                                     cursor: submitting ? 'not-allowed' : 'pointer',
                                 }}
@@ -788,11 +779,7 @@ const LOD_05_3: React.FC = () => {
                             </button>
                             <button
                                 type="button"
-                                style={{
-                                    ...spSx.secondaryButton,
-                                    flex: '0 0 auto',
-                                    width: 'clamp(120px, 45%, 170px)',
-                                }}
+                                style={spSx.secondaryButton}
                                 disabled={submitting}
                                 onClick={clearEntry}
                             >

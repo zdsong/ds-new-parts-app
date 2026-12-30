@@ -57,9 +57,6 @@ const COMMON_BUTTONS: MenuButton[] = [
  */
 const menuButtonStyle: React.CSSProperties = {
     ...spSx.primaryButton,
-    flex: 'none',
-    width: 'min(280px, 80%)',
-    maxWidth: 'none',
 };
 
 const menuPage: React.FC = () => {

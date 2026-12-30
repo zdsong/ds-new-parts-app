@@ -99,13 +99,15 @@ export const spSx = {
      */
     actionButton: {
         flexShrink: 0,
-        height: '36px',
+        width: 'clamp(120px, 45%, 170px)',
+        minWidth: 'clamp(120px, 45%, 170px)',
+        height: '44px',
         padding: '0 16px',
         border: 'none',
         borderRadius: '5px',
         backgroundColor: 'var(--mui-page-header-color)',
         color: 'white',
-        fontSize: '14px',
+        fontSize: '15px',
         fontWeight: 600,
         fontFamily: 'inherit',
         lineHeight: 1,
@@ -124,7 +126,9 @@ export const spSx = {
     /** 操作できない状態の主操作ボタン（未発番など） */
     actionButtonDisabled: {
         flexShrink: 0,
-        height: '36px',
+        width: 'clamp(120px, 45%, 170px)',
+        minWidth: 'clamp(120px, 45%, 170px)',
+        height: '44px',
         padding: '0 16px',
         border: 'none',
         borderRadius: '5px',
@@ -210,19 +214,20 @@ export const spSx = {
         fontSize: '13px',
         fontWeight: 600,
     },
-    /** ボタン配置（横並び・中央） */
+    /** ボタン配置（横並び。受入登録と同じ左右配置） */
     buttonBar: {
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'space-between',
         gap: '12px',
         width: '100%',
         marginTop: '4px',
     },
-    /** 主ボタン（検索・発番・登録） */
+    /** 主ボタン（検索・発番・登録）。受入登録の読取・確定と同じ大きさ */
     primaryButton: {
-        flex: 1,
-        maxWidth: '240px',
+        flex: '0 0 auto',
+        width: 'clamp(120px, 45%, 170px)',
+        minWidth: 'clamp(120px, 45%, 170px)',
         height: '44px',
         border: 'none',
         borderRadius: '5px',
@@ -231,11 +236,13 @@ export const spSx = {
         fontSize: '15px',
         fontWeight: 600,
         cursor: 'pointer',
+        whiteSpace: 'nowrap' as const,
     },
-    /** 副ボタン（クリア・戻る） */
+    /** 副ボタン（クリア・戻る）。主ボタンと同じ大きさ */
     secondaryButton: {
-        flex: 1,
-        maxWidth: '160px',
+        flex: '0 0 auto',
+        width: 'clamp(120px, 45%, 170px)',
+        minWidth: 'clamp(120px, 45%, 170px)',
         height: '44px',
         border: '1px solid #9e9e9e',
         borderRadius: '5px',
@@ -244,6 +251,7 @@ export const spSx = {
         fontSize: '15px',
         fontWeight: 600,
         cursor: 'pointer',
+        whiteSpace: 'nowrap' as const,
     },
     /** 大きめの選択ボタン（製品・部品選択） */
     choiceButton: {
@@ -389,6 +397,7 @@ export const spSx = {
      */
     backButton: {
         width: 'clamp(120px, 45%, 170px)',
+        minWidth: 'clamp(120px, 45%, 170px)',
         height: '44px',
         flexShrink: 0,
         border: 'none',

@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 
 import PageContainer from '../../../compontent/PageContainer';
 import FormInput from '../../../compontent/FormInput';
-import ResultGrid, { ResultGridRef } from '../../../compontent/ResultGrid';
+import ResultGrid from '../../../compontent/ResultGrid';
 import useApiRequest from '../../../adapters/apiUtil';
 import {
     buttonSx,
@@ -24,19 +24,17 @@ import type { OptionItem } from '../../../utils/palletData';
 import {
     digitsOnly,
     filterReceivingHistories,
-    isProductCategory,
     loadReceivingHistories,
     ReceivingHistory,
     ReceivingSearchCondition,
-    saveReceivingHistories,
 } from '../receivingHistoryData';
 
 /**
  * 受入履歴一覧画面（LOD-04-1 / PC）
  *
- * 画面イメージ：WF LOD_受入管理 の受入履歴一覧。
- * 検索条件と一覧の部品は、入庫依頼一覧（PCD-03-1）と同じものを使う。
- * 受入番号から詳細を開き、製品の行は保存先倉庫をまとめて変えられる。
+ * 画面イメージ：DS ②受入登録 の受入履歴一覧（PC）。
+ * 検索条件は倉庫・受入日・品目CD・品目区分。
+ * 検索するまで一覧は出さず、受入番号から詳細を開く。
  */
 
 const INITIAL_CONDITION: ReceivingSearchCondition = {
@@ -46,6 +44,12 @@ const INITIAL_CONDITION: ReceivingSearchCondition = {
     itemCategories: [],
     itemCode: '',
 };
+
+/** 品目区分の既定選択肢。辞書が取れないときに使う */
+const DEFAULT_CATEGORY_OPTIONS: OptionItem[] = [
+    { key: '1', value: '製品' },
+    { key: '3', value: '部品' },
+];
 
 /** 選択値を取り出す */
 const normalizeChoiceValue = (value: any): string => {
@@ -58,17 +62,17 @@ const LOD_04_1: React.FC = () => {
     const navigate = useNavigate();
     const { request } = useApiRequest();
     const dateRef = useRef<any>(null);
-    const gridRef = useRef<ResultGridRef<ReceivingHistory>>(null);
 
     const [formValues, setFormValues] = useState<ReceivingSearchCondition>(INITIAL_CONDITION);
     const [formVersion, setFormVersion] = useState(0);
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [dateRange, setDateRange] = useState({ startDate: '', endDate: '' });
-    const [rows, setRows] = useState<ReceivingHistory[]>(() => loadReceivingHistories());
+    // 検索前は一覧を出さない
+    const [searched, setSearched] = useState(false);
+    const [rows, setRows] = useState<ReceivingHistory[]>([]);
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
-    const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
-    const [nextWarehouse, setNextWarehouse] = useState('');
+    const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>(DEFAULT_CATEGORY_OPTIONS);
 
     /** 倉庫と品目区分の選択肢を取得する */
     useEffect(() => {
@@ -79,7 +83,8 @@ const LOD_04_1: React.FC = () => {
                     request('post', 'api/common/options', { cmdOptionName: 'bss_classification' }, {}, false, false),
                 ]);
                 setWarehouseOptions(warehouse?.data || []);
-                setClassificationOptions(classification?.data || []);
+                const options: OptionItem[] = classification?.data || [];
+                setClassificationOptions(options.length > 0 ? options : DEFAULT_CATEGORY_OPTIONS);
             } catch (error) {
                 console.error(error);
             }
@@ -105,44 +110,24 @@ const LOD_04_1: React.FC = () => {
         };
         setFormValues(next);
         setPage(1);
+        setSearched(true);
         setRows(filterReceivingHistories(loadReceivingHistories(), next));
     };
 
-    /** 検索条件をクリアする */
+    /** 検索条件をクリアする。一覧も検索前の状態へ戻す */
     const handleClear = () => {
         setFormValues(INITIAL_CONDITION);
         setFormVersion((version) => version + 1);
         setDateRange({ startDate: '', endDate: '' });
         dateRef.current?.clear?.();
         setPage(1);
-        setRows(loadReceivingHistories());
+        setSearched(false);
+        setRows([]);
     };
 
     /** 受入番号から詳細を開く */
     const handleOpenDetail = (row: ReceivingHistory) => {
         navigate('/LOD-04-5', { state: { receiptNo: row.receiptNo } });
-    };
-
-    /** 選択した製品の保存先倉庫をまとめて変える */
-    const handleChangeWarehouse = () => {
-        const selected = gridRef.current?.getSelectedRows() || [];
-        const products = selected.filter((row) => isProductCategory(row.itemCategory, row.itemCategoryLabel));
-        if (products.length === 0) {
-            notify('notify.receiving.select_product_rows', { type: 'warning' });
-            return;
-        }
-        if (!nextWarehouse) {
-            notify('notify.receiving.warehouse_select_required', { type: 'warning' });
-            return;
-        }
-        const warehouseName = warehouseOptions.find((option) => option.key === nextWarehouse)?.value || nextWarehouse;
-        const selectedIds = products.map((row) => row.id);
-        const stored = loadReceivingHistories().map((row) =>
-            selectedIds.includes(row.id) ? { ...row, warehouseCode: nextWarehouse, warehouseName } : row
-        );
-        saveReceivingHistories(stored);
-        setRows(filterReceivingHistories(stored, formValues));
-        notify('notify.receiving.warehouse_changed', { type: 'success' });
     };
 
     const columnDefs = useMemo<ColDef<ReceivingHistory>[]>(
@@ -160,10 +145,17 @@ const LOD_04_1: React.FC = () => {
             { headerName: '品目CD', field: 'itemCode', width: 160 },
             { headerName: '品目名', field: 'itemName', flex: 1, minWidth: 180 },
             { headerName: '品目区分', field: 'itemCategoryLabel', width: 110 },
-            { headerName: '数量', field: 'quantity', width: 90, cellStyle: { justifyContent: 'flex-end' } },
+            {
+                headerName: '数量',
+                field: 'quantity',
+                width: 90,
+                cellStyle: { justifyContent: 'flex-end' },
+                valueFormatter: (params: { value?: number }) =>
+                    params.value == null ? '' : Number(params.value).toLocaleString('ja-JP'),
+            },
             { headerName: '受入日', field: 'receivedAt', width: 160 },
-            { headerName: '担当者', field: 'operatorName', width: 120 },
-            { headerName: '保管先倉庫', field: 'warehouseName', width: 140 },
+            { headerName: '担当者', field: 'operatorName', width: 140 },
+            { headerName: '倉庫', field: 'warehouseName', width: 140 },
             { headerName: 'パレット番号', field: 'palletNo', width: 140 },
         ],
         [navigate]
@@ -183,7 +175,7 @@ const LOD_04_1: React.FC = () => {
                     <FormInput
                         type={'filter-select'}
                         source="warehouseCode"
-                        label="保管先倉庫"
+                        label="倉庫"
                         choices={warehouseOptions}
                     />
                     <FormInput
@@ -198,13 +190,13 @@ const LOD_04_1: React.FC = () => {
                             })
                         }
                     />
+                    <FormInput type={'text'} source="itemCode" label="品目CD" />
                     <FormInput
                         type={'multiple-choice'}
                         source="itemCategories"
                         label="品目区分"
                         choices={classificationOptions}
                     />
-                    <FormInput type={'text'} source="itemCode" label="品目CD" />
                 </div>
                 <div style={searchButtonBarStyle}>
                     <button style={outlineButtonStyle} type="button" onClick={handleClear}>
@@ -216,23 +208,8 @@ const LOD_04_1: React.FC = () => {
                 </div>
             </SimpleForm>
 
-            <div style={resultSectionTitleStyle}>検索結果一覧</div>
-            <SimpleForm sx={formSx.formContainer} toolbar={false} onSubmit={handleChangeWarehouse}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '8px' }}>
-                    <FormInput
-                        type={'filter-select'}
-                        source="nextWarehouse"
-                        label="保存先倉庫"
-                        choices={warehouseOptions}
-                        onChange={(value: any) => setNextWarehouse(normalizeChoiceValue(value))}
-                    />
-                    <button style={buttonSx.button} type="submit">
-                        保存先倉庫変更
-                    </button>
-                </div>
-            </SimpleForm>
+            <div style={resultSectionTitleStyle}>検索結果</div>
             <ResultGrid<ReceivingHistory>
-                ref={gridRef}
                 columnDefs={columnDefs}
                 rowData={rows}
                 showResultSummary
@@ -246,8 +223,11 @@ const LOD_04_1: React.FC = () => {
                     setPageSize(value);
                     setPage(1);
                 }}
-                selectionMode="multiple"
-                noRowsShow="該当する受入履歴がありません。"
+                noRowsShow={
+                    searched
+                        ? '該当する受入履歴がありません。'
+                        : '検索条件を入力して、検索ボタンを押してください。'
+                }
                 bottomLeft={
                     <button type="button" style={buttonSx.backButton} onClick={() => navigate(-1)}>
                         戻る

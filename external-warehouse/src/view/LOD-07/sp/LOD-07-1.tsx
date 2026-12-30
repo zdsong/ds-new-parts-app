@@ -47,16 +47,9 @@ const valueBoxStyle: React.CSSProperties = {
 
 /** 読取・確定ボタン（画面左に置く） */
 const actionButtonStyle: React.CSSProperties = {
-    flex: 'none',
-    height: '40px',
-    padding: '0 18px',
-    border: 'none',
-    borderRadius: '4px',
-    backgroundColor: 'var(--mui-page-header-color)',
-    color: 'white',
-    fontSize: '15px',
-    fontWeight: 700,
-    cursor: 'pointer',
+    ...spSx.primaryButton,
+    width: 'auto',
+    padding: '0 16px',
 };
 
 /** 読み取りで表示する本日の出庫 1 件 */

@@ -485,7 +485,7 @@ const LOD_05_5: React.FC = () => {
                 <Box
                     component="button"
                     type="button"
-                    sx={spSx.actionButton}
+                    sx={{ ...spSx.actionButton, width: 'auto' }}
                     disabled={printing}
                     onClick={handlePrint}
                 >

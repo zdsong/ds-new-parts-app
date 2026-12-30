@@ -121,7 +121,7 @@ const LOD_99_1: React.FC<ItemScanPopupProps> = ({
                         </button>
                         <button
                             type="button"
-                            style={result ? spSx.primaryButton : spSx.buttonDisabled}
+                            style={result ? spSx.primaryButton : { ...spSx.primaryButton, ...spSx.buttonDisabled }}
                             disabled={!result}
                             onClick={() => result && onAdd(result)}
                         >

@@ -302,14 +302,14 @@ const LOD_04_5: React.FC = () => {
                     戻る
                 </Box>
                 {!editing && isExternalWarehouse(row.warehouseName) && !row.palletIssued && (
-                    <button type="button" style={spSx.secondaryButton} onClick={openPalletIssue}>
+                    <button type="button" style={{ ...spSx.secondaryButton, width: 'auto', padding: '0 12px' }} onClick={openPalletIssue}>
                         パレット番号発番
                     </button>
                 )}
                 {!editing && (
                     <button
                         type="button"
-                        style={row.palletIssued ? spSx.buttonDisabled : spSx.primaryButton}
+                        style={row.palletIssued ? { ...spSx.primaryButton, ...spSx.buttonDisabled } : spSx.primaryButton}
                         disabled={row.palletIssued}
                         onClick={handleEdit}
                     >

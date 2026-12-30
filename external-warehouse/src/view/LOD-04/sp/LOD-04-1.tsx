@@ -75,13 +75,13 @@ const LOD_04_1: React.FC = () => {
             <Box sx={spSx.titleBar}>
                 <label style={spSx.title}>受入履歴一覧</label>
             </Box>
-            <Box sx={spSx.titleActionBar}>
-                <Box component="button" type="button" sx={spSx.actionButton} onClick={() => navigate('/LOD-04-3')}>
+            <Box sx={{ ...spSx.titleActionBar, justifyContent: 'space-between' }}>
+                <button type="button" style={spSx.primaryButton} onClick={() => navigate('/LOD-04-3')}>
                     受入登録
-                </Box>
-                <Box component="button" type="button" sx={spSx.actionButton} onClick={() => setSearchOpen(true)}>
+                </button>
+                <button type="button" style={spSx.primaryButton} onClick={() => setSearchOpen(true)}>
                     条件を変更
-                </Box>
+                </button>
             </Box>
 
             <Box sx={{ ...spSx.sectionTitle, justifyContent: 'space-between' }}>
@@ -145,7 +145,7 @@ const LOD_04_1: React.FC = () => {
                                 {isExternalWarehouse(row.warehouseName) && !row.palletIssued && (
                                     <button
                                         type="button"
-                                        style={spSx.secondaryButton}
+                                        style={{ ...spSx.secondaryButton, width: 'auto', padding: '0 12px' }}
                                         onClick={() =>
                                             navigate('/SP301', {
                                                 state: {
@@ -174,7 +174,7 @@ const LOD_04_1: React.FC = () => {
                                 )}
                                 <button
                                     type="button"
-                                    style={row.palletIssued ? spSx.buttonDisabled : spSx.primaryButton}
+                                    style={row.palletIssued ? { ...spSx.primaryButton, ...spSx.buttonDisabled } : spSx.primaryButton}
                                     disabled={row.palletIssued}
                                     onClick={() => openDetail(row, 'edit')}
                                 >

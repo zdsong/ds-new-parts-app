@@ -615,7 +615,7 @@ export const LOD_99_3_Popup: React.FC<ItemSearchPopupProps> = ({ open, onClose, 
                     <button type="button" style={spSx.secondaryButton} onClick={onClose}>
                         閉じる
                     </button>
-                    <button type="button" style={spSx.primaryButton} onClick={handleAddSelected}>
+                    <button type="button" style={{ ...spSx.primaryButton, width: 'auto', padding: '0 12px' }} onClick={handleAddSelected}>
                         選択した品目を追加
                     </button>
                 </div>
