@@ -4,7 +4,7 @@ import {
 } from '@mui/material';
 
 import { LoginSx } from '../styles/loginSx';
-import P001 from '../view/P001';
+import P001 from '../view/login/P001';
 import ThemeToggle from './ThemeToggel';
 
 const CustomLoginPage = () => {
