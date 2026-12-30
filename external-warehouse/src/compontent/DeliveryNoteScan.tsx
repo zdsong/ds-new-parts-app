@@ -9,6 +9,12 @@ interface FrameBox {
     height: number;
 }
 
+/** 読み取り行の先頭が品目コード。後ろは品目名なので、追加にはコードだけ渡す */
+const itemCodeOf = (line: string) => {
+    const matched = line.trim().match(/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+/);
+    return matched ? matched[0].toUpperCase() : line.trim();
+};
+
 interface DeliveryNoteScanProps {
     onClose: () => void;
     onAdd: (text: string) => void;
@@ -36,6 +42,7 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd, res
     const [cameraError, setCameraError] = useState('');
     const [frame, setFrame] = useState<FrameBox>({ left: 4, top: 36, width: 92, height: 16 });
     const [scanMode, setScanMode] = useState<'part' | 'all'>('part');
+    const [readSeconds, setReadSeconds] = useState<number | null>(null);
 
     useEffect(() => {
         let stopped = false;
@@ -85,6 +92,7 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd, res
         stillUrlRef.current = url;
         setStillUrl(url);
         onResultChange('');
+        setReadSeconds(null);
     };
 
     /** 枠の位置を、表示されている画像の上の切り出し範囲に換算する */
@@ -217,8 +225,8 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd, res
         return canvas;
     };
 
-    /** 枠の中、または納品書全体をサーバーへ送る */
-    const readCanvas = async (canvas: HTMLCanvasElement) => {
+    /** 枠の中、または納品書全体をサーバーへ送る。startedAt は撮影して読み始めた時刻 */
+    const readCanvas = async (canvas: HTMLCanvasElement, startedAt: number) => {
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
         if (!blob) {
             setCameraError('画像を送れませんでした。もう一度読み取ってください。');
@@ -242,15 +250,18 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd, res
             setCameraError('読み取れませんでした。通信を確認して、もう一度読み取ってください。');
         } finally {
             setReading(false);
+            setReadSeconds((performance.now() - startedAt) / 1000);
         }
     };
 
     const readFromVideo = async () => {
         onResultChange('');
+        setReadSeconds(null);
         const still = imageRef.current;
         if (still && still.naturalWidth > 0) {
+            const startedAt = performance.now();
             const canvas = captureSource(still, still.naturalWidth, still.naturalHeight);
-            if (canvas) await readCanvas(scanMode === 'all' ? fitPage(canvas) : shrink(canvas));
+            if (canvas) await readCanvas(scanMode === 'all' ? fitPage(canvas) : shrink(canvas), startedAt);
             return;
         }
         const video = videoRef.current;
@@ -258,8 +269,9 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd, res
             fileRef.current?.click();
             return;
         }
+        const startedAt = performance.now();
         const canvas = captureSource(video, video.videoWidth, video.videoHeight);
-        if (canvas) await readCanvas(scanMode === 'all' ? fitPage(canvas) : shrink(canvas));
+        if (canvas) await readCanvas(scanMode === 'all' ? fitPage(canvas) : shrink(canvas), startedAt);
     };
 
     /** 新しい写真に差し替える。前の読み取り文字は捨てる */
@@ -415,6 +427,11 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd, res
             >
                 {reading ? '読み取り中…' : '納品書を読み取る'}
             </button>
+            {readSeconds != null && (
+                <div style={{ fontSize: '14px', color: '#333' }}>
+                    {`読み取り時間 ${readSeconds.toFixed(1)}秒`}
+                </div>
+            )}
             <input
                 ref={fileRef}
                 type="file"
@@ -439,7 +456,7 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd, res
                         key={`${code}-${index}`}
                         type="button"
                         style={{ ...spSx.secondaryButton, maxWidth: 'none', width: '100%' }}
-                        onClick={() => onAdd(code)}
+                        onClick={() => onAdd(itemCodeOf(code))}
                     >
                         {`${code} を追加`}
                     </button>
@@ -454,10 +471,10 @@ const DeliveryNoteScan: React.FC<DeliveryNoteScanProps> = ({ onClose, onAdd, res
                     style={{ ...spSx.primaryButton, flex: 1, maxWidth: 'none' }}
                     disabled={reading || !result.trim()}
                     onClick={() => {
-                        const code = scanMode === 'all'
-                            ? result.split('\n').map((line) => line.trim()).find(Boolean)
+                        const line = scanMode === 'all'
+                            ? result.split('\n').map((row) => row.trim()).find(Boolean)
                             : result.trim();
-                        if (code) onAdd(code);
+                        if (line) onAdd(itemCodeOf(line));
                     }}
                 >
                     追加
