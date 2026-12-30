@@ -41,7 +41,7 @@ const LOGISTICS_LINKS: MenuLink[] = [
 ];
 
 const LOGISTICS_CARDS: MenuCard[] = [
-    { title: '受入管理' },
+    { title: '受入管理', path: '/LOD-04-1' },
     { title: '品目区分' },
     { title: 'パレット発番管理' },
 ];

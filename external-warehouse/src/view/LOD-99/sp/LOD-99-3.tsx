@@ -424,4 +424,204 @@ const LOD_99_3: React.FC = () => {
     );
 };
 
+export interface SearchedItem extends ItemMaster {
+    prhnmx?: string;
+}
+
+interface ItemSearchPopupProps {
+    open: boolean;
+    onClose: () => void;
+    /** 選択した品目を表示元画面へ渡す */
+    onAdd: (items: SearchedItem[]) => void;
+}
+
+const POPUP_PAGE_SIZE = 5;
+
+/**
+ * 品目検索 popup（LOD-99-3）
+ *
+ * 製品／部品を検索し、複数選択した品目を表示元画面へ返す。
+ * パレット発番の既存画面（SP302）とは別に、受入登録などから popup として開く。
+ */
+export const LOD_99_3_Popup: React.FC<ItemSearchPopupProps> = ({ open, onClose, onAdd }) => {
+    const notify = useNotify();
+    const { request } = useApiRequest();
+    const [formKey, setFormKey] = useState(0);
+    const [condition, setCondition] = useState({ itemCode: '', itemName: '', category: '' });
+    const [rows, setRows] = useState<SearchedItem[]>([]);
+    const [selectedItems, setSelectedItems] = useState<SearchedItem[]>([]);
+    const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
+    const [page, setPage] = useState(1);
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+        setFormKey((key) => key + 1);
+        setCondition({ itemCode: '', itemName: '', category: '' });
+        setSelectedItems([]);
+        setPage(1);
+        const load = async () => {
+            try {
+                const result = await request(
+                    'post',
+                    'api/common/options',
+                    { cmdOptionName: 'bss_classification' },
+                    {},
+                    false,
+                    false
+                );
+                setClassificationOptions(result?.data || []);
+            } catch (error) {
+                console.error(error);
+            }
+        };
+        void load();
+    }, [open, request]);
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+        const fetchItems = async () => {
+            try {
+                const result = await request(
+                    'get',
+                    'api/item/list',
+                    {
+                        itemCode: condition.itemCode,
+                        itemName: condition.itemName,
+                        prhnmx: condition.category,
+                    },
+                    { current: page, pageSize: POPUP_PAGE_SIZE },
+                    true,
+                    false
+                );
+                setRows(result?.rows || []);
+            } catch (error) {
+                console.error(error);
+                setRows([]);
+            }
+        };
+        void fetchItems();
+    }, [open, condition, page, request]);
+
+    /** 品目の選択状態を切り替える。ページを替えても選択は残す */
+    const toggleItem = (item: SearchedItem) => {
+        setSelectedItems((current) =>
+            current.some((row) => row.itemCode === item.itemCode)
+                ? current.filter((row) => row.itemCode !== item.itemCode)
+                : [...current, item]
+        );
+    };
+
+    /** 選択した品目を表示元へ渡す */
+    const handleAddSelected = () => {
+        if (selectedItems.length === 0) {
+            notify('notify.receiving.select_items', { type: 'warning' });
+            return;
+        }
+        onAdd(selectedItems);
+    };
+
+    if (!open) {
+        return null;
+    }
+
+    return (
+        <Box sx={{ position: 'fixed', inset: 0, zIndex: 1900, backgroundColor: '#fff', overflow: 'auto' }}>
+            <Box sx={spSx.page}>
+                <Box sx={spSx.titleBar}>
+                    <label style={spSx.title}>品目検索</label>
+                </Box>
+                <Box sx={spSx.card}>
+                    <SimpleForm
+                        key={formKey}
+                        sx={{ width: '100%', padding: '0', paddingBottom: '0 !important' }}
+                        toolbar={false}
+                        defaultValues={condition}
+                        onSubmit={(values: { itemCode?: string; itemName?: string; category?: unknown }) => {
+                            setCondition({
+                                itemCode: String(values?.itemCode || '').trim(),
+                                itemName: String(values?.itemName || '').trim(),
+                                category: normalizeChoiceValue(values?.category),
+                            });
+                            setPage(1);
+                        }}
+                    >
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+                            <div style={spSx.sectionTitle}>■検索条件</div>
+                            <FormInput type={'text'} source="itemCode" label="品目CD" structure="top-bottom" sx={spFormInputSx} />
+                            <FormInput type={'text'} source="itemName" label="品目名" structure="top-bottom" sx={spFormInputSx} />
+                            <FormInput
+                                type={'filter-select'}
+                                source="category"
+                                label="製品／部品"
+                                structure="top-bottom"
+                                sx={spFormInputSx}
+                                choices={classificationOptions}
+                            />
+                            <div style={spSx.buttonBar}>
+                                <button
+                                    type="button"
+                                    style={spSx.secondaryButton}
+                                    onClick={() => {
+                                        setFormKey((key) => key + 1);
+                                        setCondition({ itemCode: '', itemName: '', category: '' });
+                                        setPage(1);
+                                    }}
+                                >
+                                    クリア
+                                </button>
+                                <button type="submit" style={spSx.primaryButton}>
+                                    検索
+                                </button>
+                            </div>
+                        </div>
+                    </SimpleForm>
+                </Box>
+                <Box sx={{ ...spSx.sectionTitle, marginTop: '8px' }}>■検索結果一覧</Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {rows.length === 0 ? (
+                        <div style={spSx.empty}>該当する品目がありません。</div>
+                    ) : (
+                        rows.map((item) => {
+                            const checked = selectedItems.some((row) => row.itemCode === item.itemCode);
+                            return (
+                                <div key={item.itemCode} style={spSx.itemCard}>
+                                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={() => toggleItem(item)}
+                                        />
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }}>
+                                            <div style={spSx.field}>
+                                                <span style={spSx.fieldLabel}>品目CD</span>
+                                                <span style={spSx.fieldValue}>{item.itemCode}</span>
+                                            </div>
+                                            <div style={spSx.field}>
+                                                <span style={spSx.fieldLabel}>品目名</span>
+                                                <span style={spSx.fieldValue}>{item.itemName}</span>
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            );
+                        })
+                    )}
+                </Box>
+                <div style={{ ...spSx.buttonBar, marginTop: '12px' }}>
+                    <button type="button" style={spSx.secondaryButton} onClick={onClose}>
+                        閉じる
+                    </button>
+                    <button type="button" style={spSx.primaryButton} onClick={handleAddSelected}>
+                        選択した品目を追加
+                    </button>
+                </div>
+            </Box>
+        </Box>
+    );
+};
+
 export default LOD_99_3;

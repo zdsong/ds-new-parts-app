@@ -71,7 +71,7 @@ const writeSteps = (steps: TrailStep[]) => {
 /** パスから画面 ID を取り出す。詳細ルートは末尾の画面 ID を使う */
 const screenIdOf = (pathname: string): string => {
   const parts = pathname.split('/').filter(Boolean);
-  const coded = [...parts].reverse().find((part) => /^[A-Za-z]+[0-9]+$/.test(part));
+  const coded = [...parts].reverse().find((part) => /^[A-Za-z]+[0-9]+(?:-[0-9]+)*$/.test(part));
   return coded || parts[0] || '';
 };
 
@@ -103,6 +103,9 @@ const SCREEN_TITLES: Record<string, string> = {
   'PCD-03-1': '受入依頼一覧',
   'PCD-03-2': '受入依頼登録',
   'PCD-03-3': '受入依頼詳細',
+  'LOD-04-1': '受入履歴一覧',
+  'LOD-04-3': '受入登録',
+  'LOD-04-5': '受入詳細',
   P010: '品目詳細',
   P404: '移動依頼（出庫）詳細',
   P502: '在庫詳細（品目）',

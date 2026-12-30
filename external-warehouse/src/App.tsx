@@ -88,6 +88,11 @@ import P605 from './view/P605';
 import P606 from './view/P606';
 import PcMenuPage from './view/common/pc/menuPage';
 import SpMenuPage from './view/common/sp/menuPage';
+import PcReceivingHistoryList from './view/LOD-04/pc/LOD-04-1';
+import SpReceivingHistoryList from './view/LOD-04/sp/LOD-04-1';
+import LOD_04_3 from './view/LOD-04/sp/LOD-04-3';
+import PcReceivingHistoryDetail from './view/LOD-04/pc/LOD-04-5';
+import SpReceivingHistoryDetail from './view/LOD-04/sp/LOD-04-5';
 import { useIsMobile } from './utils/deviceUtil';
 
 
@@ -147,6 +152,18 @@ const theme = createTheme({
 const MenuPageRoute = () => {
   const isMobile = useIsMobile();
   return isMobile ? <SpMenuPage /> : <PcMenuPage />;
+};
+
+/** 受入履歴一覧。端末幅で PC／SP を切り替える */
+const ReceivingHistoryListRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <SpReceivingHistoryList /> : <PcReceivingHistoryList />;
+};
+
+/** 受入詳細／編集。端末幅で PC／SP を切り替える */
+const ReceivingHistoryDetailRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <SpReceivingHistoryDetail /> : <PcReceivingHistoryDetail />;
 };
 
 const RequireAuth = () => {
@@ -269,6 +286,11 @@ const App = () => {
               <Route path="/PCD-03-1" element={<PCD_03_1 />} />
               <Route path="/PCD-03-2" element={<PCD_03_2 />} />
               <Route path="/PCD-03-3" element={<PCD_03_3 />} />
+
+              {/* 受入管理：履歴一覧・登録・詳細／編集。popup は画面から開く */}
+              <Route path="/LOD-04-1" element={<ReceivingHistoryListRoute />} />
+              <Route path="/LOD-04-3" element={<LOD_04_3 />} />
+              <Route path="/LOD-04-5" element={<ReceivingHistoryDetailRoute />} />
 
               {/* ②移動依頼管理：①行田工場から外部倉庫へ移動する場合（出庫） */}
               <Route path="/P401" element={<PCD_04_4 />} />

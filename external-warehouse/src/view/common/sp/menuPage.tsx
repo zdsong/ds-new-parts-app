@@ -38,7 +38,7 @@ const WAREHOUSE_LINKS: MenuLink[] = [
 ];
 
 const LOGISTICS_BUTTONS: MenuButton[] = [
-    { label: '受入登録' },
+    { label: '受入登録', path: '/LOD-04-3' },
 ];
 
 const WAREHOUSE_BUTTONS: MenuButton[] = [

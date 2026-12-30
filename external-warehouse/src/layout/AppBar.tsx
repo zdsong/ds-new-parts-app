@@ -80,6 +80,8 @@ const AVAILABLE_ROUTES = [
   'PCD-03-1',
   'PCD-03-2',
   'PCD-03-3',
+  'LOD-04-1',
+  'LOD-04-3',
   'P403',
   'P404',
   'SP302',
