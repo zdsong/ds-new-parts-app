@@ -8,7 +8,7 @@ import CustomCard from '../compontent/CustomCard';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
 import useApiRequest from '../adapters/apiUtil';
-import { buttonSx, formSx } from '../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle } from '../styles/commonSX';
 
 /**
  * ユーザー倉庫関係の新規登録（P605）
@@ -180,7 +180,7 @@ const P605: React.FC = () => {
                     <button style={buttonSx.backButton} type="button" onClick={() => navigate('/P604')}>
                         戻る
                     </button>
-                    <button style={buttonSx.button} type="button" onClick={() => setFormVersion((version) => version + 1)}>
+                    <button style={outlineButtonStyle} type="button" onClick={() => setFormVersion((version) => version + 1)}>
                         クリア
                     </button>
                 </div>

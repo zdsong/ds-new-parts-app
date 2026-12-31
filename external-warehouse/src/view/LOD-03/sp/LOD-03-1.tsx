@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import { useNavigate } from 'react-router-dom';
 
-import SpPageNav from '../../../compontent/SpPageNav';
+import SpPageNav, { useFittedSpList } from '../../../compontent/SpPageNav';
 import SpPageSize, { SP_PAGE_SIZE_CHOICES } from '../../../compontent/SpPageSize';
 import SpStatusBadge from '../../../compontent/SpStatusBadge';
 import TabBar from '../../../compontent/TabBar';
@@ -71,6 +71,7 @@ const LOD_03_1: React.FC = () => {
     const pageRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
     const startNo = rows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
     const endNo = Math.min(currentPage * pageSize, rows.length);
+    const { listRef, listSx } = useFittedSpList(pageRows.length);
 
     return (
         <Box sx={spSx.page}>
@@ -94,7 +95,7 @@ const LOD_03_1: React.FC = () => {
                 <span style={{ color: '#9e9e9e', fontSize: '12px' }}>{`${startNo} - ${endNo}件を表示`}</span>
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <Box ref={listRef} sx={{ display: 'flex', flexDirection: 'column', gap: '10px', ...listSx }}>
                 {pageRows.length === 0 ? (
                     <div style={spSx.empty}>該当する受入依頼がありません。</div>
                 ) : (

@@ -10,7 +10,7 @@ import { ColDef } from 'ag-grid-community';
 import CustomModal from '../../../compontent/CustomModal';
 import FormInput from '../../../compontent/FormInput';
 import ResultGrid from '../../../compontent/ResultGrid';
-import { buttonSx, formSx, tableSx } from '../../../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle, tableSx } from '../../../styles/commonSX';
 
 /** 在庫検索の選択肢 */
 export interface StockSearchOption {
@@ -115,7 +115,7 @@ const PCD_99_1 = <T extends { id: string | number },>({
                         <FormInput type={'text'} source="itemCode" label="品目コード" />
                         <FormInput type={'text'} source="itemName" label="品目名" />
                         <div style={buttonSx.buttonBar}>
-                            <button style={buttonSx.button} type="button" onClick={onClear}>
+                            <button style={outlineButtonStyle} type="button" onClick={onClear}>
                                 クリア
                             </button>
                             <button style={buttonSx.button} type="submit">

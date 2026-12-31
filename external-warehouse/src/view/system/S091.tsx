@@ -3,7 +3,7 @@ import {SimpleForm, required } from 'react-admin';
 import CustomCard from '../../compontent/CustomCard'
 import PageContainer from '../../compontent/PageContainer';
 import FormInput from '../../compontent/FormInput';
-import { buttonSx, formSx } from '../../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle } from '../../styles/commonSX';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import useApiRequest from '../../adapters/apiUtil';
 const jobApiUrl = import.meta.env.VITE_JOB_API_URL || import.meta.env.VITE_API_URL;
@@ -216,11 +216,7 @@ const S091: React.FC = () => {
                             確定
                         </button>
                         <button 
-                            style={{
-                                ...buttonSx.button,
-                                backgroundColor: '#f5f5f5',
-                                color: '#333'
-                            }}  
+                            style={outlineButtonStyle}  
                             type="button"
                             onClick={handleCancel}
                         >

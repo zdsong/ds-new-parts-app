@@ -3,7 +3,7 @@ import { SimpleForm, useNotify, required } from 'react-admin';
 import CustomCard from '../../compontent/CustomCard';
 import PageContainer from '../../compontent/PageContainer';
 import FormInput from '../../compontent/FormInput';
-import { buttonSx, formSx, choiceMarkSx } from '../../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle, choiceMarkSx } from '../../styles/commonSX';
 import { useNavigate, useLocation } from 'react-router-dom';
 import useApiRequest from '../../adapters/apiUtil';
 import { Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Checkbox, ListItemText, useMediaQuery } from '@mui/material';
@@ -508,8 +508,10 @@ const S061: React.FC = () => {
                     )}
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setUserDialogOpen(false)}>キャンセル</Button>
-                    <Button onClick={handleAddUsers} disabled={selectedUserIds.length === 0}>追加</Button>
+                    <button type="button" style={outlineButtonStyle} onClick={() => setUserDialogOpen(false)}>キャンセル</button>
+                    <button type="button" style={selectedUserIds.length === 0 ? buttonSx.disabledButton : buttonSx.button} onClick={handleAddUsers} disabled={selectedUserIds.length === 0}>
+                        追加
+                    </button>
                 </DialogActions>
             </Dialog>
 
@@ -521,10 +523,10 @@ const S061: React.FC = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setDeleteUser(null)}>キャンセル</Button>
-                    <Button onClick={handleConfirmDeleteUser} color="primary" autoFocus>
+                    <button type="button" style={outlineButtonStyle} onClick={() => setDeleteUser(null)}>キャンセル</button>
+                    <button type="button" style={buttonSx.button} onClick={handleConfirmDeleteUser}>
                         確定
-                    </Button>
+                    </button>
                 </DialogActions>
             </Dialog>
         </PageContainer>

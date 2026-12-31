@@ -101,6 +101,8 @@ import PCD_04_2 from './view/PCD-04/pc/PCD-04-2';
 import PCD_04_3 from './view/PCD-04/pc/PCD-04-3';
 import PcPalletList from './view/LOD-05/pc/LOD-05-1';
 import SpPalletList from './view/LOD-05/sp/LOD-05-1';
+import PcPalletIssue from './view/LOD-05/pc/LOD-05-3';
+import PcPalletIssueConfirm from './view/LOD-05/pc/LOD-05-6';
 import PcPalletDetail from './view/LOD-05/pc/LOD-05-5';
 import SpPalletDetail from './view/LOD-05/sp/LOD-05-5';
 import LOD_08_1 from './view/LOD-08/sp/LOD-08-1';
@@ -204,6 +206,18 @@ const OutboundMoveTaskListRoute = () => {
 const PalletListRoute = () => {
   const isMobile = useIsMobile();
   return isMobile ? <SpPalletList /> : <PcPalletList />;
+};
+
+/** パレット番号発番。端末幅で PC／SP を切り替える */
+const PalletIssueRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <LOD_05_3 /> : <PcPalletIssue />;
+};
+
+/** パレット番号発番確認。PC だけ開き、SP は発番画面へ戻す */
+const PalletIssueConfirmRoute = () => {
+  const isMobile = useIsMobile();
+  return isMobile ? <Navigate to="/LOD-05-3" replace /> : <PcPalletIssueConfirm />;
 };
 
 /** パレット番号詳細／編集。端末幅で PC／SP を切り替える */
@@ -327,8 +341,9 @@ const App = () => {
               <Route path="/SP304" element={<PalletListRoute />} />
               <Route path="/SP305" element={<PalletDetailRoute />} />
               <Route path="/LOD-05-1" element={<PalletListRoute />} />
-              <Route path="/LOD-05-3" element={<LOD_05_3 />} />
+              <Route path="/LOD-05-3" element={<PalletIssueRoute />} />
               <Route path="/LOD-05-5" element={<PalletDetailRoute />} />
+              <Route path="/LOD-05-6" element={<PalletIssueConfirmRoute />} />
 
               {/* ロケ入庫登録：パレット番号と入庫ロケを読み取って確定する */}
               <Route path="/LOD-06-1" element={<LOD_06_1 />} />

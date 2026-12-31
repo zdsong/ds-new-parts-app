@@ -14,7 +14,6 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
 const jobApiUrl = import.meta.env.VITE_JOB_API_URL || import.meta.env.VITE_API_URL;
 
 interface ScheduleLogData {
@@ -479,12 +478,12 @@ const S095: React.FC = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleCloseDeleteDialog} color="primary">
+                    <button type="button" style={outlineButtonStyle} onClick={handleCloseDeleteDialog}>
                         キャンセル
-                    </Button>
-                    <Button onClick={handleConfirmDelete} color="primary" autoFocus>
+                    </button>
+                    <button type="button" style={buttonSx.button} onClick={handleConfirmDelete}>
                         確定
-                    </Button>
+                    </button>
                 </DialogActions>
             </Dialog>
 
@@ -502,12 +501,12 @@ const S095: React.FC = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleCloseClearDialog} color="primary">
+                    <button type="button" style={outlineButtonStyle} onClick={handleCloseClearDialog}>
                         キャンセル
-                    </Button>
-                    <Button onClick={handleConfirmClear} color="primary" autoFocus>
+                    </button>
+                    <button type="button" style={buttonSx.button} onClick={handleConfirmClear}>
                         確定
-                    </Button>
+                    </button>
                 </DialogActions>
             </Dialog>
             </CustomCard>

@@ -333,7 +333,7 @@ const LOD_90_2: React.FC = () => {
                     style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '4px', width: '25%' }}
                 />
                 <button
-                    style={{ padding: '5px 10px', border: 'none', color: 'var(--mui-page-header-color)' }}
+                    style={buttonSx.button}
                     onClick={() => fileInputRef.current?.click()}
                 >
                     ファイル選択

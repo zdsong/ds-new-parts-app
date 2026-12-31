@@ -18,12 +18,12 @@ const sxStyles = {
     display: 'inline-block' as const,
   },
   iconButton: {
-    ml: 1,
+    mr: 0.5,
     color: 'black',
   },
   popup: {
-    right: 0,
-    left: 'auto',
+    left: 0,
+    right: 'auto',
     flex: 1,
     marginTop: '50px',
     minWidth: 250,
@@ -136,18 +136,18 @@ const sxStyles = {
     '&:hover': { bgcolor: 'action.hover' },
     mt: 'auto',
   },
-  // 右側へ固定したときのパネル
+  // 左側へ固定したときのパネル
   dockPanel: {
     position: 'fixed',
     top: 0,
-    right: 0,
+    left: 0,
     width: '280px',
     bottom: 0,
     height: 'auto',
     backgroundColor: '#ffffff',
     // AppBar の白文字を引き継ぐと、白背景のログアウトが見えなくなる
     color: '#000000',
-    borderLeft: '1px solid var(--mui-menu-parent-border)',
+    borderRight: '1px solid var(--mui-menu-parent-border)',
     boxShadow: 3,
     zIndex: 1200,
     display: 'flex',
@@ -156,7 +156,7 @@ const sxStyles = {
   },
 };
 
-// 右側固定時に本文へ空ける幅
+// 左側固定時に本文へ空ける幅
 const DOCK_WIDTH = '280px';
 
 // 型定義
@@ -325,7 +325,7 @@ const RecursiveMenuItems: React.FC<{
   );
 };
 
-// ポップアップと右側固定で共通の中身
+// ポップアップと左側固定で共通の中身
 const MenuPanelBody: React.FC<{
   menuItems: Array<any>;
   navigate: (path: string) => void;
@@ -410,7 +410,7 @@ export const CustomAppBarMenu: React.FC<MenuConfigProps> = ({menuItems}) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const { activePopup, setActivePopup, closeAllPopups, PopupParam, setPopupParam } = usePopupControl();
   const isMenuOpen = activePopup === 'menu';
-  // 前回保存した右側固定の設定を初期値として使う
+  // 前回保存した左側固定の設定を初期値として使う
   const [docked, setDocked] = useState<boolean>(() => resolveInitialMenuDock());
   // パンくずの親メニューから開いたときは、その項目を展開する
   const expandName = (isMenuOpen || docked) && PopupParam?.expandName ? String(PopupParam.expandName) : '';
@@ -420,13 +420,13 @@ export const CustomAppBarMenu: React.FC<MenuConfigProps> = ({menuItems}) => {
   const activeName = menuItems.some((item) => menuContains(item, screenId))
     ? screenId
     : (menuItems.some((item) => menuContains(item, entryName)) ? entryName : screenId);
-  // 右側に固定している間は、項目を選んでも閉じない
+  // 左側に固定している間は、項目を選んでも閉じない
   const handleItemClose = () => {
     if (docked) return;
     closeAllPopups();
   };
 
-  // 右側固定とポップアップを切り替える。本文が隠れないよう幅を確保する
+  // 左側固定とポップアップを切り替える。本文が隠れないよう幅を確保する
   useEffect(() => {
     document.documentElement.style.setProperty('--app-menu-dock', docked ? DOCK_WIDTH : '0px');
     // 一覧の幅を、固定したメニュー分だけ詰め直す
@@ -466,7 +466,7 @@ export const CustomAppBarMenu: React.FC<MenuConfigProps> = ({menuItems}) => {
         <MenuIcon />
       </IconButton>
 
-      {/* メニューポップアップ。右側固定中は出さない */}
+      {/* メニューポップアップ。左側固定中は出さない */}
       <Menu
         open={isMenuOpen && !docked}
         onClose={closeAllPopups}

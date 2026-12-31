@@ -170,7 +170,7 @@ export const formSx = {
         width: '100%', 
         display: 'grid', 
         gridTemplateColumns: '5fr 5fr',
-        rowGap: '1rem',
+        rowGap: '0.5rem',
         columnGap: '5rem',
     }
 }

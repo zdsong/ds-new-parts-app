@@ -5,7 +5,6 @@ import 'ag-grid-community/styles/ag-theme-alpine.css';
 
 import { SimpleForm, useNotify } from 'react-admin';
 import {
-    Button,
     Checkbox,
     Dialog,
     DialogActions,
@@ -423,12 +422,12 @@ const P604: React.FC = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setDeleteTarget(null)} color="primary">
+                    <button type="button" style={outlineButtonStyle} onClick={() => setDeleteTarget(null)}>
                         キャンセル
-                    </Button>
-                    <Button onClick={handleConfirmDelete} color="primary" autoFocus>
+                    </button>
+                    <button type="button" style={buttonSx.button} onClick={handleConfirmDelete}>
                         確定
-                    </Button>
+                    </button>
                 </DialogActions>
             </Dialog>
         </PageContainer>

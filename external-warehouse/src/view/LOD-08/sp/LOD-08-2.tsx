@@ -104,7 +104,6 @@ const moveButtonStyle: React.CSSProperties = {
     minWidth: '96px',
     height: '36px',
     padding: '0 14px',
-    borderRadius: '6px',
     fontSize: '14px',
 };
 

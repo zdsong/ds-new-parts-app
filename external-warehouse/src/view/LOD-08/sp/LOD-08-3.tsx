@@ -23,7 +23,6 @@ const scanButtonStyle: React.CSSProperties = {
     width: 'auto',
     minWidth: '240px',
     padding: '0 18px',
-    borderRadius: '8px',
     alignSelf: 'flex-start',
 };
 

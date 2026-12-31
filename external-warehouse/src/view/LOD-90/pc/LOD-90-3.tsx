@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import PageContainer from '../../../compontent/PageContainer';
 import FormInput from '../../../compontent/FormInput';
 import useApiRequest from '../../../adapters/apiUtil';
-import { buttonSx, formSx } from '../../../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle } from '../../../styles/commonSX';
 
 /**
  * ロケ番登録画面（LOD-90-3）
@@ -125,7 +125,7 @@ const LOD_90_3: React.FC = () => {
                 toolbar={false}
                 defaultValues={INITIAL_FORM}
             >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' }}>
                     <div style={{ width: '420px', maxWidth: '100%' }}>
                         <FormInput
                             type={'filter-select'}
@@ -186,7 +186,7 @@ const LOD_90_3: React.FC = () => {
                     <button style={buttonSx.backButton} type="button" onClick={handleBack}>
                         戻る
                     </button>
-                    <button style={buttonSx.button} type="button" onClick={handleClear}>
+                    <button style={outlineButtonStyle} type="button" onClick={handleClear}>
                         クリア
                     </button>
                 </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { SimpleForm, useNotify } from 'react-admin';
 import { MenuItem, Select, Typography } from '@mui/material';
@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 
 import PageContainer from '../../../compontent/PageContainer';
 import FormInput from '../../../compontent/FormInput';
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_CHOICES } from '../../../compontent/ResultGrid';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_CHOICES, findClip, lockPageScroll, measureSnappedContainerHeight, reservedBelow, snapListHeight } from '../../../compontent/ResultGrid';
 import useApiRequest from '../../../adapters/apiUtil';
 import {
     buttonSx,
@@ -75,6 +75,9 @@ const headerCellStyle: React.CSSProperties = {
     textAlign: 'center',
     padding: '8px 6px',
     border: '1px solid #ffffff',
+    position: 'sticky',
+    top: 0,
+    zIndex: 1,
 };
 
 const bodyCellStyle: React.CSSProperties = {
@@ -103,6 +106,7 @@ const renderPageLinks = (page: number, totalPages: number, onChange: (page: numb
             style={{
                 border: 'none',
                 background: 'transparent',
+                borderRadius: '5px',
                 color: 'var(--mui-page-header-color)',
                 fontWeight: current ? 700 : 500,
                 cursor: disabled ? 'default' : 'pointer',
@@ -150,6 +154,8 @@ const LOD_09_1: React.FC = () => {
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+    const tableBoxRef = useRef<HTMLDivElement>(null);
+    const [tableHeight, setTableHeight] = useState(40 + 10 * 36);
 
     useEffect(() => {
         const load = async () => {
@@ -193,6 +199,41 @@ const LOD_09_1: React.FC = () => {
     const currentPage = Math.min(Math.max(page, 1), totalPages);
     const pageRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
     const groupedRows = useMemo(() => groupRowsByLocation(pageRows), [pageRows]);
+
+    useEffect(() => {
+        const tableBox = tableBoxRef.current;
+        if (!tableBox) return undefined;
+        return lockPageScroll(tableBox);
+    }, []);
+
+    useLayoutEffect(() => {
+        const tableBox = tableBoxRef.current;
+        if (!tableBox) return undefined;
+
+        const updateHeight = () => {
+            const clip = findClip(tableBox);
+            const available = clip.getBoundingClientRect().bottom - tableBox.getBoundingClientRect().top - reservedBelow(tableBox, clip);
+            const header = tableBox.querySelector('thead');
+            const bodyRow = tableBox.querySelector('tbody tr');
+            const headerHeight = header?.getBoundingClientRect().height || 40;
+            const rowHeight = bodyRow?.getBoundingClientRect().height || 36;
+            const next = measureSnappedContainerHeight(tableBox, available, 10, 'tbody tr')
+                ?? snapListHeight(available, headerHeight, rowHeight, 10);
+            setTableHeight((current) => (Math.abs(current - next) < 1 ? current : next));
+        };
+
+        updateHeight();
+        const clip = findClip(tableBox);
+        const observer = new ResizeObserver(updateHeight);
+        observer.observe(clip);
+        observer.observe(tableBox);
+        if (tableBox.parentElement) observer.observe(tableBox.parentElement);
+        window.addEventListener('resize', updateHeight);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', updateHeight);
+        };
+    }, [pageRows.length, pageSize]);
     const rangeStart = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
     const rangeEnd = Math.min(currentPage * pageSize, total);
 
@@ -256,6 +297,41 @@ const LOD_09_1: React.FC = () => {
             </div>
 
             <div style={resultSectionTitleStyle}>検索結果一覧</div>
+            {/* 検索結果は左上、表示件数は右上 */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 0 8px 0', gap: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                    <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                        {`検索結果：${total}件`}
+                    </Typography>
+                    <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                        {`${rangeStart} - ${rangeEnd}件を表示`}
+                    </Typography>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                        表示件数
+                    </Typography>
+                    <Select
+                        size="small"
+                        value={pageSize}
+                        onChange={(event) => {
+                            setPageSize(Number(event.target.value));
+                            setPage(1);
+                        }}
+                        sx={{ height: 28, minWidth: 64, fontSize: 13, backgroundColor: '#ffffff' }}
+                    >
+                        {PAGE_SIZE_CHOICES.map((size) => (
+                            <MenuItem key={size} value={size} sx={{ fontSize: 13 }}>
+                                {size}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                    <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                        件
+                    </Typography>
+                </div>
+            </div>
+            <div ref={tableBoxRef} style={{ height: tableHeight, overflow: 'auto', width: '100%' }}>
             <table style={tableStyle}>
                 <thead>
                     <tr>
@@ -313,40 +389,10 @@ const LOD_09_1: React.FC = () => {
                     )}
                 </tbody>
             </table>
-            {/* 他画面と同じく、件数・表示範囲・ページ番号・表示件数を出す */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0 0 0', gap: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                    <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                        {`検索結果：${total}件`}
-                    </Typography>
-                    <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                        {`${rangeStart} - ${rangeEnd}件を表示`}
-                    </Typography>
-                </div>
-                {renderPageLinks(currentPage, total === 0 ? 0 : totalPages, setPage)}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '8px' }}>
-                <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                    表示件数
-                </Typography>
-                <Select
-                    size="small"
-                    value={pageSize}
-                    onChange={(event) => {
-                        setPageSize(Number(event.target.value));
-                        setPage(1);
-                    }}
-                    sx={{ height: 28, minWidth: 64, fontSize: 13, backgroundColor: '#ffffff' }}
-                >
-                    {PAGE_SIZE_CHOICES.map((size) => (
-                        <MenuItem key={size} value={size} sx={{ fontSize: 13 }}>
-                            {size}
-                        </MenuItem>
-                    ))}
-                </Select>
-                <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                    件
-                </Typography>
+            {/* ページ番号は表の下に出す */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%', marginTop: '8px' }}>
+                {renderPageLinks(currentPage, total === 0 ? 0 : totalPages, setPage)}
             </div>
             <div style={{ marginTop: '12px' }}>
                 <button type="button" style={buttonSx.backButton} onClick={() => navigate(-1)}>

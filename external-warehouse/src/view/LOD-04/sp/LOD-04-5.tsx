@@ -180,7 +180,6 @@ const LOD_04_5: React.FC = () => {
                             ...spSx.primaryButton,
                             width: 'min(280px, 78%)',
                             minWidth: 0,
-                            borderRadius: '8px',
                         }}
                         onClick={openPalletIssue}
                     >

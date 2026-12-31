@@ -3,7 +3,7 @@ import React, { useMemo, useState, useEffect, useRef } from 'react';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { SimpleForm, useNotify} from 'react-admin';
-import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
 
 import CustomCard from '../../compontent/CustomCard'
 import { ColDef } from 'ag-grid-community';
@@ -371,12 +371,12 @@ const S030: React.FC = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleCloseDeleteDialog} color="primary">
+                    <button type="button" style={outlineButtonStyle} onClick={handleCloseDeleteDialog}>
                         キャンセル
-                    </Button>
-                    <Button onClick={handleConfirmDelete} color="primary" autoFocus>
+                    </button>
+                    <button type="button" style={buttonSx.button} onClick={handleConfirmDelete}>
                         確定
-                    </Button>
+                    </button>
                 </DialogActions>
             </Dialog>
 
@@ -393,12 +393,12 @@ const S030: React.FC = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleCloseClearDialog} color="primary">
+                    <button type="button" style={outlineButtonStyle} onClick={handleCloseClearDialog}>
                         キャンセル
-                    </Button>
-                    <Button onClick={handleConfirmClean} color="primary" autoFocus>
+                    </button>
+                    <button type="button" style={buttonSx.button} onClick={handleConfirmClean}>
                         確定
-                    </Button>
+                    </button>
                 </DialogActions>
             </Dialog>
             </CustomCard>

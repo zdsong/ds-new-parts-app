@@ -5,7 +5,7 @@ import { SimpleForm, required, useNotify } from 'react-admin';
 import CustomCard from '../compontent/CustomCard';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
-import { buttonSx, formSx } from '../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle } from '../styles/commonSX';
 import { useNavigate, useParams } from 'react-router';
 import useApiRequest from '../adapters/apiUtil';
 import { deepClone, deepEqual } from '../utils/dataUtil';
@@ -377,7 +377,7 @@ const C015: React.FC<SearchFormProps> = () => {
                   デフォルトパスワードリセット
                 </button>
                 <button
-                  style={buttonSx.button}
+                  style={outlineButtonStyle}
                   type="submit"
                 >
                   リセット

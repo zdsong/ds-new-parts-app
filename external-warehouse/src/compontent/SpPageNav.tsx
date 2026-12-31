@@ -1,4 +1,64 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+import { findClip, lockPageScroll, measureSnappedContainerHeight, reservedBelow, snapCardListHeight, snapListHeight } from './ResultGrid';
+
+/** SP 一覧の高さを画面の残りに合わせ、ちょうど n 件分にする。最大でも 10 件まで */
+export const useFittedSpList = (itemCount: number, kind: 'card' | 'table' = 'card') => {
+    const listRef = useRef<HTMLDivElement>(null);
+    const [listHeight, setListHeight] = useState<number | undefined>(undefined);
+
+    useEffect(() => {
+        const list = listRef.current;
+        if (!list) return undefined;
+        return lockPageScroll(list);
+    }, []);
+
+    useLayoutEffect(() => {
+        const list = listRef.current;
+        if (!list) return undefined;
+
+        const updateHeight = () => {
+            const clip = findClip(list);
+            const available = clip.getBoundingClientRect().bottom - list.getBoundingClientRect().top - reservedBelow(list, clip);
+            let next = 48;
+            if (kind === 'table') {
+                const header = list.querySelector('thead');
+                const bodyRow = list.querySelector('tbody tr');
+                const headerHeight = header?.getBoundingClientRect().height || 36;
+                const rowHeight = bodyRow?.getBoundingClientRect().height || 36;
+                next = measureSnappedContainerHeight(list, available, 10, 'tbody tr')
+                    ?? snapListHeight(available, headerHeight, rowHeight, 10);
+            } else {
+                const first = list.firstElementChild as HTMLElement | null;
+                const gap = parseFloat(window.getComputedStyle(list).rowGap || window.getComputedStyle(list).gap) || 0;
+                const itemHeight = first ? first.getBoundingClientRect().height : 48;
+                next = measureSnappedContainerHeight(list, available, 10, ':scope > *')
+                    ?? snapCardListHeight(available, itemHeight, gap, 10);
+            }
+            setListHeight((current) => (current != null && Math.abs(current - next) < 1 ? current : next));
+        };
+
+        updateHeight();
+        const clip = findClip(list);
+        const observer = new ResizeObserver(updateHeight);
+        observer.observe(clip);
+        observer.observe(list);
+        if (list.parentElement) observer.observe(list.parentElement);
+        window.addEventListener('resize', updateHeight);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', updateHeight);
+        };
+    }, [itemCount, kind]);
+
+    return {
+        listRef,
+        listSx: {
+            height: listHeight,
+            overflow: 'auto',
+        },
+    };
+};
 
 /**
  * SP 一覧のページ送り
@@ -15,7 +75,7 @@ const buttonBase: React.CSSProperties = {
     minWidth: '72px',
     height: '36px',
     padding: '0 14px',
-    borderRadius: '8px',
+    borderRadius: '5px',
     fontSize: '14px',
     fontWeight: 600,
     fontFamily: 'inherit',

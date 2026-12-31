@@ -16,7 +16,6 @@ import {
     DialogContent,
     DialogContentText,
     DialogActions,
-    Button,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -500,12 +499,12 @@ const S050: React.FC = () => {
                         </DialogContentText>
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={handleCloseDeleteDialog} color="primary">
-                            キャンセル
-                        </Button>
-                        <Button onClick={handleConfirmDelete} color="primary" autoFocus>
-                            確定
-                        </Button>
+                        <button type="button" style={outlineButtonStyle} onClick={handleCloseDeleteDialog}>
+                        キャンセル
+                    </button>
+                        <button type="button" style={buttonSx.button} onClick={handleConfirmDelete}>
+                        確定
+                    </button>
                     </DialogActions>
                 </Dialog>
             </CustomCard>

@@ -11,7 +11,7 @@ import FormInput from '../../compontent/FormInput';
 import { buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../../styles/commonSX';
 import useApiRequest from '../../adapters/apiUtil';
 import ResultGrid, { ResultGridRef } from '../../compontent/ResultGrid';
-import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
 
 interface ParamData {
     id:string;
@@ -273,7 +273,7 @@ const S010: React.FC = () => {
                         削除
                     </button>
                     <button 
-                        style={{ ...buttonSx.button, width: '190px' }}  
+                        style={buttonSx.button}  
                         type="button"
                         onClick={handleRefreshCache}
                     >
@@ -311,12 +311,12 @@ const S010: React.FC = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleCloseDeleteDialog} color="primary">
+                    <button type="button" style={outlineButtonStyle} onClick={handleCloseDeleteDialog}>
                         キャンセル
-                    </Button>
-                    <Button onClick={handleConfirmDelete} color="primary" autoFocus>
+                    </button>
+                    <button type="button" style={buttonSx.button} onClick={handleConfirmDelete}>
                         確定
-                    </Button>
+                    </button>
                 </DialogActions>
             </Dialog>
             </CustomCard>

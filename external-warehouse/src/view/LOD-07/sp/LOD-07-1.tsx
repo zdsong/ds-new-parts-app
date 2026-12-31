@@ -33,7 +33,6 @@ const scanButtonStyle: React.CSSProperties = {
     width: 'auto',
     minWidth: '210px',
     padding: '0 18px',
-    borderRadius: '8px',
     // 縦積みの中で横いっぱいに伸びないよう、左寄せのままにする
     alignSelf: 'flex-start',
 };
@@ -41,7 +40,6 @@ const scanButtonStyle: React.CSSProperties = {
 /** 画面下部の TOPへ戻る。枠線付きのボタンにする */
 const topBackButtonStyle: React.CSSProperties = {
     ...spSx.secondaryButton,
-    borderRadius: '8px',
     borderColor: 'var(--mui-page-header-color)',
     color: 'var(--mui-page-header-color)',
 };
@@ -49,7 +47,6 @@ const topBackButtonStyle: React.CSSProperties = {
 /** 画面下部の確定 */
 const confirmButtonStyle: React.CSSProperties = {
     ...spSx.primaryButton,
-    borderRadius: '8px',
 };
 
 /** 読み取りで表示する本日の出庫 1 件 */

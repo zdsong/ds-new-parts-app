@@ -147,7 +147,7 @@ const LOD_04_5: React.FC = () => {
     if (!editing) {
         return (
             <PageContainer title={pageTitle} titleUnderline bottomSpace>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' }}>
                     <div style={formSx.form2}>
                         <FormTicket structure="left-right" label="品目CD" value={row.itemCode || '-'} sx={ticketSx} />
                         <FormTicket structure="left-right" label="品目名" value={row.itemName || '-'} sx={ticketSx} />
@@ -192,7 +192,7 @@ const LOD_04_5: React.FC = () => {
                 toolbar={false}
                 defaultValues={row}
             >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' }}>
                     <div style={formSx.form2}>
                         <FormTicket structure="left-right" label="品目CD" value={row.itemCode || '-'} sx={ticketSx} />
                         <FormTicket structure="left-right" label="品目名" value={row.itemName || '-'} sx={ticketSx} />

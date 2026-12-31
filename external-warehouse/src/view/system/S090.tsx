@@ -9,7 +9,7 @@ import FormInput from '../../compontent/FormInput';
 import { buttonSx, formSx, outlineButtonStyle, searchButtonBarStyle, sectionTitleStyle, tableSx } from '../../styles/commonSX';
 import useApiRequest from '../../adapters/apiUtil';
 import ResultGrid, { ResultGridRef } from '../../compontent/ResultGrid';
-import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
 const jobApiUrl = import.meta.env.VITE_JOB_API_URL || import.meta.env.VITE_API_URL;
 
 interface TaskData {
@@ -578,12 +578,12 @@ const S090: React.FC = () => {
                         </DialogContentText>
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={handleCloseDeleteDialog} color="primary">
-                            キャンセル
-                        </Button>
-                        <Button onClick={handleConfirmDelete} color="primary" autoFocus>
-                            確定
-                        </Button>
+                        <button type="button" style={outlineButtonStyle} onClick={handleCloseDeleteDialog}>
+                        キャンセル
+                    </button>
+                        <button type="button" style={buttonSx.button} onClick={handleConfirmDelete}>
+                        確定
+                    </button>
                     </DialogActions>
                 </Dialog>
 
@@ -603,12 +603,12 @@ const S090: React.FC = () => {
                          </DialogContentText>
                      </DialogContent>
                      <DialogActions>
-                         <Button onClick={handleStatusDialogClose} color="primary">
-                             キャンセル
-                         </Button>
-                         <Button onClick={handleConfirmStatusToggle} color="primary" autoFocus>
-                             確定
-                         </Button>
+                         <button type="button" style={outlineButtonStyle} onClick={handleStatusDialogClose}>
+                        キャンセル
+                    </button>
+                         <button type="button" style={buttonSx.button} onClick={handleConfirmStatusToggle}>
+                        確定
+                    </button>
                      </DialogActions>
                  </Dialog>
                  
@@ -626,12 +626,12 @@ const S090: React.FC = () => {
                          </DialogContentText>
                      </DialogContent>
                      <DialogActions>
-                         <Button onClick={handleRunOnceDialogClose} color="primary">
-                             キャンセル
-                         </Button>
-                         <Button onClick={handleConfirmRunOnce} color="primary" autoFocus>
-                             確定
-                         </Button>
+                         <button type="button" style={outlineButtonStyle} onClick={handleRunOnceDialogClose}>
+                        キャンセル
+                    </button>
+                         <button type="button" style={buttonSx.button} onClick={handleConfirmRunOnce}>
+                        確定
+                    </button>
                      </DialogActions>
                  </Dialog>
             </CustomCard>

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 
 import { SimpleForm, required } from 'react-admin';
 import {
-    Button,
     Dialog,
     DialogActions,
     DialogContent,
@@ -15,7 +14,7 @@ import FormTicket from '../../../compontent/FormTicket';
 import PageContainer from '../../../compontent/PageContainer';
 import FormInput from '../../../compontent/FormInput';
 import useApiRequest from '../../../adapters/apiUtil';
-import { buttonSx, formSx } from '../../../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle } from '../../../styles/commonSX';
 
 /**
  * ロケ番詳細／編集画面（LOD-90-4）
@@ -257,12 +256,12 @@ const LOD_90_4: React.FC = () => {
                 </DialogContentText>
             </DialogContent>
             <DialogActions>
-                <Button onClick={() => setDeleteDialogOpen(false)} color="primary">
+                <button type="button" style={outlineButtonStyle} onClick={() => setDeleteDialogOpen(false)}>
                     キャンセル
-                </Button>
-                <Button onClick={handleConfirmDelete} color="primary" autoFocus>
-                    確定
-                </Button>
+                </button>
+                <button type="button" style={buttonSx.button} onClick={handleConfirmDelete}>
+                        確定
+                    </button>
             </DialogActions>
         </Dialog>
     );
@@ -271,7 +270,7 @@ const LOD_90_4: React.FC = () => {
         return (
             <PageContainer title={pageTitle} titleUnderline bottomSpace>
                 {deleteDialog}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' }}>
                     <FormTicket structure="left-right" label="倉庫" value={formData.whNm || '-'} sx={ticketSx} />
                     <FormTicket structure="left-right" label="ロケーション番号" value={formData.locCd || '-'} sx={ticketSx} />
                     <FormTicket structure="left-right" label="占有率" value="対象" sx={ticketSx} />
@@ -314,7 +313,7 @@ const LOD_90_4: React.FC = () => {
                 toolbar={false}
                 defaultValues={formData}
             >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' }}>
                     <div style={{ width: '420px', maxWidth: '100%' }}>
                         <FormInput
                             type={'filter-select'}

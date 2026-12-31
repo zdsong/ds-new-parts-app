@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import CustomCard from '../../../compontent/CustomCard';
@@ -52,14 +52,48 @@ const SYSTEM_CARDS: MenuCard[] = [
     { title: 'ロケ番マスタ管理', path: '/LOD-90-1' },
 ];
 
-const cardRowStyle: React.CSSProperties = {
+/** 1 枚あたりの基準幅。画面幅をこの幅で割った数が、横に並ぶ枚数になる */
+const CARD_BASIS_WIDTH = 350;
+
+/** 画面幅から横並びの枚数を求める。1400px は 4 枚、1749px は 4 枚、1750px は 5 枚 */
+const columnCountOf = (screenWidth: number) => Math.max(1, Math.floor(screenWidth / CARD_BASIS_WIDTH));
+
+const cardRowStyle = (columns: number): React.CSSProperties => ({
     display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
     gap: '1rem',
-};
+});
+
+/** メニューカードの見た目。左の色帯と影で、白い枠だけの単調さを避ける */
+const menuCardSx = (clickable: boolean) => ({
+    cursor: clickable ? 'pointer' : 'default',
+    minHeight: '112px',
+    backgroundColor: '#ffffff',
+    border: '1px solid #d7e3ef',
+    borderLeft: '4px solid var(--mui-page-header-color)',
+    borderRadius: '10px',
+    boxShadow: '0 1px 4px rgba(33, 70, 110, 0.08)',
+    transition: 'box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease',
+    '&:hover': clickable
+        ? {
+              borderColor: 'var(--mui-page-header-color)',
+              boxShadow: '0 6px 16px rgba(33, 70, 110, 0.14)',
+              transform: 'translateY(-2px)',
+          }
+        : undefined,
+});
 
 const menuPage: React.FC = () => {
     const navigate = useNavigate();
+    const [columns, setColumns] = useState(() => columnCountOf(window.innerWidth));
+
+    /** 画面幅が変わったら、横に並ぶ枚数を取り直す */
+    useEffect(() => {
+        const updateColumns = () => setColumns(columnCountOf(window.innerWidth));
+        updateColumns();
+        window.addEventListener('resize', updateColumns);
+        return () => window.removeEventListener('resize', updateColumns);
+    }, []);
 
     /** 遷移先がある項目だけ画面を開く */
     const openPath = (path?: string) => {
@@ -71,21 +105,43 @@ const menuPage: React.FC = () => {
     const renderCard = (card: MenuCard) => (
         <CustomCard
             key={card.title}
-            border
+            border={false}
             cardProps={{
                 onClick: () => openPath(card.path),
-                sx: { cursor: card.path ? 'pointer' : 'default', minHeight: '96px' },
+                sx: menuCardSx(Boolean(card.path)),
             }}
         >
-            <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '8px' }}>{card.title}</div>
-            <div style={{ fontSize: '14px', color: '#666666' }}>{CARD_PLACEHOLDER}</div>
+            <div style={{ padding: '16px 18px 18px' }}>
+                <div
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        marginBottom: '10px',
+                    }}
+                >
+                    <div style={{ fontSize: '16px', fontWeight: 700, color: '#1f3b57' }}>{card.title}</div>
+                    {card.path && (
+                        <span style={{ color: 'var(--mui-page-header-color)', fontSize: '18px', lineHeight: 1 }}>›</span>
+                    )}
+                </div>
+                <div
+                    style={{
+                        height: '1px',
+                        backgroundColor: '#e6eef5',
+                        marginBottom: '10px',
+                    }}
+                />
+                <div style={{ fontSize: '13px', color: '#6b7c8d', letterSpacing: '0.04em' }}>{CARD_PLACEHOLDER}</div>
+            </div>
         </CustomCard>
     );
 
     return (
         <PageContainer title={'メニュー'} titleUnderline bottomSpace>
             <div style={sectionTitleStyle}>■生産管理</div>
-            <div style={cardRowStyle}>{PRODUCTION_CARDS.map(renderCard)}</div>
+            <div style={cardRowStyle(columns)}>{PRODUCTION_CARDS.map(renderCard)}</div>
 
             <div style={{ ...sectionTitleStyle, marginTop: '22px' }}>■物流</div>
             <div>
@@ -104,12 +160,10 @@ const menuPage: React.FC = () => {
                     ))}
                 </div>
             </div>
-            <div style={{ ...cardRowStyle, marginTop: '12px' }}>{LOGISTICS_CARDS.map(renderCard)}</div>
+            <div style={{ ...cardRowStyle(columns), marginTop: '12px' }}>{LOGISTICS_CARDS.map(renderCard)}</div>
 
             <div style={{ ...sectionTitleStyle, marginTop: '22px' }}>■システム管理</div>
-            <div style={{ ...cardRowStyle, gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)' }}>
-                {SYSTEM_CARDS.map(renderCard)}
-            </div>
+            <div style={cardRowStyle(columns)}>{SYSTEM_CARDS.map(renderCard)}</div>
         </PageContainer>
     );
 };

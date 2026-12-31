@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Box } from '@mui/material';
 import { useNotify } from 'react-admin';
 import { useNavigate } from 'react-router-dom';
-import SpPageNav from '../../../compontent/SpPageNav';
+import SpPageNav, { useFittedSpList } from '../../../compontent/SpPageNav';
 import SpPageSize, { SP_PAGE_SIZE_CHOICES } from '../../../compontent/SpPageSize';
 import useApiRequest from '../../../adapters/apiUtil';
 import { spSx } from '../../../styles/spSx';
@@ -64,7 +64,6 @@ const fullButtonStyle: React.CSSProperties = {
     ...spSx.primaryButton,
     width: '100%',
     minWidth: 0,
-    borderRadius: '8px',
 };
 
 /** カード内のパレット番号出力。文字が長いので幅を広げる */
@@ -160,6 +159,7 @@ const LOD_05_1: React.FC = () => {
     const rows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
     const startNo = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
     const endNo = Math.min(currentPage * pageSize, total);
+    const { listRef, listSx } = useFittedSpList(rows.length);
 
     /** パレット一覧を取得する */
     const loadRows = async () => {
@@ -342,7 +342,7 @@ const LOD_05_1: React.FC = () => {
                 <span style={{ color: '#9e9e9e', fontSize: '12px' }}>{`${startNo} - ${endNo}件を表示`}</span>
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <Box ref={listRef} sx={{ display: 'flex', flexDirection: 'column', gap: '10px', ...listSx }}>
                 {rows.length === 0 ? (
                     <div style={spSx.empty}>該当するパレットがありません。</div>
                 ) : (

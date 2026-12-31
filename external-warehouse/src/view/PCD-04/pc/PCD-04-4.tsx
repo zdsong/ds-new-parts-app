@@ -13,7 +13,7 @@ import CustomCard from '../../../compontent/CustomCard';
 import PageContainer from '../../../compontent/PageContainer';
 import FormInput from '../../../compontent/FormInput';
 import ResultGrid from '../../../compontent/ResultGrid';
-import { buttonSx, formSx, tableSx } from '../../../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle, tableSx } from '../../../styles/commonSX';
 import PCD_99_1 from '../../PCD-99/pc/PCD-99-1';
 
 /**
@@ -655,7 +655,7 @@ const PCD_04_4: React.FC = () => {
                     <button style={buttonSx.backButton} type="button" onClick={handleBack}>
                         戻る
                     </button>
-                    <button style={buttonSx.button} type="button" onClick={handleClear}>
+                    <button style={outlineButtonStyle} type="button" onClick={handleClear}>
                         クリア
                     </button>
                 </div>

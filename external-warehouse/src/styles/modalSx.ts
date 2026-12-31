@@ -85,7 +85,7 @@ export const modalStyles = {
   },
 
   modalActionButton: {
-    borderRadius: '8px',
+    borderRadius: '5px',
     textTransform: 'none',
     fontWeight: 500,
     minWidth: '80px',

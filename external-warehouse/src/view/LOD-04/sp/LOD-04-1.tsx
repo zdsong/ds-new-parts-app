@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 
-import SpPageNav from '../../../compontent/SpPageNav';
+import SpPageNav, { useFittedSpList } from '../../../compontent/SpPageNav';
 import SpPageSize, { SP_PAGE_SIZE_CHOICES } from '../../../compontent/SpPageSize';
 import useApiRequest from '../../../adapters/apiUtil';
 import { spSx } from '../../../styles/spSx';
@@ -96,6 +96,8 @@ const LOD_04_1: React.FC = () => {
         return lines.length > 0 ? lines : ['条件なし'];
     };
 
+    const { listRef, listSx } = useFittedSpList(pageRows.length);
+
     return (
         <Box sx={spSx.page}>
             <Box sx={spSx.titleBar}>
@@ -104,7 +106,7 @@ const LOD_04_1: React.FC = () => {
             {/* 受入登録は画面幅いっぱいに出す */}
             <button
                 type="button"
-                style={{ ...spSx.primaryButton, width: '100%', minWidth: 0, borderRadius: '8px' }}
+                style={{ ...spSx.primaryButton, width: '100%', minWidth: 0 }}
                 onClick={() => navigate('/LOD-04-3')}
             >
                 受入登録
@@ -141,7 +143,7 @@ const LOD_04_1: React.FC = () => {
                 <span style={{ color: '#9e9e9e', fontSize: '12px' }}>{`${startNo} - ${endNo}件を表示`}</span>
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <Box ref={listRef} sx={{ display: 'flex', flexDirection: 'column', gap: '10px', ...listSx }}>
                 {pageRows.length === 0 ? (
                     <div style={spSx.empty}>該当する受入履歴がありません。</div>
                 ) : (

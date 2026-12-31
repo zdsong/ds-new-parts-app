@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Box } from '@mui/material';
 
-import SpPageNav from '../../../compontent/SpPageNav';
+import SpPageNav, { useFittedSpList } from '../../../compontent/SpPageNav';
 import SpPageSize, { SP_PAGE_SIZE_CHOICES } from '../../../compontent/SpPageSize';
 import useApiRequest from '../../../adapters/apiUtil';
 import { spSx } from '../../../styles/spSx';
@@ -50,6 +50,9 @@ const headerCellStyle: React.CSSProperties = {
     textAlign: 'center',
     padding: '8px 6px',
     border: '1px solid #bdbdbd',
+    position: 'sticky',
+    top: 0,
+    zIndex: 1,
 };
 
 const bodyCellStyle: React.CSSProperties = {
@@ -110,6 +113,8 @@ const LOD_09_1: React.FC = () => {
         return lines.length > 0 ? lines.slice(0, 3) : ['条件なし'];
     };
 
+    const { listRef, listSx } = useFittedSpList(pageRows.length, 'table');
+
     return (
         <Box sx={spSx.page}>
             <Box sx={spSx.titleBar}>
@@ -153,6 +158,7 @@ const LOD_09_1: React.FC = () => {
                 <span style={{ color: '#9e9e9e', fontSize: '12px' }}>{`${startNo} - ${endNo}件を表示`}</span>
             </Box>
 
+            <div ref={listRef} style={{ width: '100%', ...listSx }}>
             <table style={tableStyle}>
                 <thead>
                     <tr>
@@ -206,6 +212,7 @@ const LOD_09_1: React.FC = () => {
                     )}
                 </tbody>
             </table>
+            </div>
 
             <SpPageNav page={currentPage} totalPage={totalPage} onChange={setPage} />
             <SpPageSize

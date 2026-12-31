@@ -23,7 +23,7 @@ export interface MenuTitleMaps {
 interface MenuTrailItem {
   title: string;
   path?: string;
-  /** 右メニューで展開する親メニューの識別子 */
+  /** 左メニューで展開する親メニューの識別子 */
   menuName?: string;
 }
 
@@ -118,6 +118,7 @@ const SCREEN_TITLES: Record<string, string> = {
   'LOD-05-1': 'パレット番号表印刷',
   'LOD-05-3': 'パレット番号発番',
   'LOD-05-5': 'パレット番号詳細',
+  'LOD-05-6': 'パレット番号発番確認',
   'LOD-06-1': '外部ロケ入庫',
   'LOD-07-1': '外部ロケ出庫',
   'LOD-08-1': '移動パレット情報読取',
@@ -243,7 +244,7 @@ const MenuTrail: React.FC<{ trail: MenuTrailItem[] }> = ({ trail }) => {
   const routeName = routeNameOf(location.pathname);
   const { activePopup, setActivePopup, closeAllPopups, setPopupParam } = usePopupControl();
 
-  // パンくず先頭の「メニュー」は画面遷移せず、右上のメニューを開閉する
+  // パンくず先頭の「メニュー」は画面遷移せず、左上のメニューを開閉する
   const toggleAppMenu = () => {
     if (activePopup === 'menu') {
       closeAllPopups();
@@ -253,7 +254,7 @@ const MenuTrail: React.FC<{ trail: MenuTrailItem[] }> = ({ trail }) => {
     setActivePopup('menu');
   };
 
-  // 親メニュー名をクリックしたときは、右メニューの同じ項目を開く
+  // 親メニュー名をクリックしたときは、左メニューの同じ項目を開く
   const openMenuSection = (menuName: string) => {
     setPopupParam({ expandName: menuName });
     setActivePopup('menu');
@@ -294,7 +295,7 @@ const MenuTrail: React.FC<{ trail: MenuTrailItem[] }> = ({ trail }) => {
                   toggleAppMenu();
                   return;
                 }
-                // 次の階層（マスターなど）は、右メニューの対応する子一覧を開く
+                // 次の階層（マスターなど）は、左メニューの対応する子一覧を開く
                 if (item.menuName) {
                   openMenuSection(item.menuName);
                   return;

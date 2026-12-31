@@ -262,7 +262,7 @@ const PCD_03_3: React.FC = () => {
         return (
             <PageContainer title={pageTitle} titleUnderline bottomSpace>
                 {/* 上段は WF の受入依頼詳細と同じ並び。表示だけの項目は FormTicket を使う */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     <FormTicket structure="left-right" label="受入依頼番号" value={request.requestNo || '-'} sx={ticketSx} />
                     <div style={formSx.form2}>
                         <FormTicket structure="left-right" label="受入倉庫" value={request.warehouse || '-'} sx={ticketSx} />

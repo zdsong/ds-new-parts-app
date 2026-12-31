@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 
 import { SimpleForm, useNotify } from 'react-admin';
 import {
-    Button,
     Dialog,
     DialogActions,
     DialogContent,
@@ -16,7 +15,7 @@ import CustomCard from '../compontent/CustomCard';
 import PageContainer from '../compontent/PageContainer';
 import FormInput from '../compontent/FormInput';
 import useApiRequest from '../adapters/apiUtil';
-import { buttonSx, formSx } from '../styles/commonSX';
+import { buttonSx, formSx, outlineButtonStyle } from '../styles/commonSX';
 import { RelationRow } from './P604';
 
 /**
@@ -162,12 +161,7 @@ const P606: React.FC = () => {
                 border={false}
                 action={
                     <button
-                        style={{
-                            ...buttonSx.button,
-                            marginRight: '10px',
-                            backgroundColor: '#000000',
-                            color: '#FFFFFF',
-                        }}
+                        style={{ ...buttonSx.button, marginRight: '10px' }}
                         type="button"
                         onClick={() => setDeleteDialogOpen(true)}
                     >
@@ -227,7 +221,7 @@ const P606: React.FC = () => {
                         戻る
                     </button>
                     <button
-                        style={buttonSx.button}
+                        style={outlineButtonStyle}
                         type="button"
                         onClick={() => {
                             setRelationTypes(row.relationTypes || []);
@@ -250,12 +244,12 @@ const P606: React.FC = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setDeleteDialogOpen(false)} color="primary">
+                    <button type="button" style={outlineButtonStyle} onClick={() => setDeleteDialogOpen(false)}>
                         キャンセル
-                    </Button>
-                    <Button onClick={handleConfirmDelete} color="primary" autoFocus>
+                    </button>
+                    <button type="button" style={buttonSx.button} onClick={handleConfirmDelete}>
                         確定
-                    </Button>
+                    </button>
                 </DialogActions>
             </Dialog>
         </PageContainer>

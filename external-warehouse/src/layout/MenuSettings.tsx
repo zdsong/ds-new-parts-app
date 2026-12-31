@@ -33,15 +33,15 @@ import {
 } from '../styles/themeVars';
 
 interface MenuSettingsButtonProps {
-  /** 右側固定の現在値（メニュー本体と同期する） */
+  /** 左側固定の現在値（メニュー本体と同期する） */
   docked: boolean;
-  /** 右側固定の変更をメニュー本体へ通知する */
+  /** 左側固定の変更をメニュー本体へ通知する */
   onDockChange: (docked: boolean) => void;
 }
 
 /**
- * メニュー右上の歯車アイコンと設定ダイアログ。
- * スタイル（青・灰・茶）、フォントサイズ（小・中・大）、右側固定（はい・いいえ）を
+ * メニューの歯車アイコンと設定ダイアログ。
+ * スタイル（青・灰・茶）、フォントサイズ（小・中・大）、左側固定（はい・いいえ）を
  * ラジオボタンで選び、localStorage に保存する。
  */
 export const MenuSettingsButton: React.FC<MenuSettingsButtonProps> = ({ docked, onDockChange }) => {
@@ -164,10 +164,10 @@ export const MenuSettingsButton: React.FC<MenuSettingsButtonProps> = ({ docked, 
 
           <Divider />
 
-          {/* 右側固定（はい・いいえ） */}
+          {/* 左側固定（はい・いいえ） */}
           <FormControl component="fieldset" fullWidth sx={{ mt: 2 }}>
             <FormLabel component="legend" sx={{ fontSize: '14px', fontWeight: 600, mb: 0.5, color: '#333' }}>
-              メニューを右側に固定
+              メニューを左側に固定
             </FormLabel>
             <RadioGroup
               row

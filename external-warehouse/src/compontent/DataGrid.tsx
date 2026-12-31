@@ -57,6 +57,8 @@ export interface DataGridProps<T extends BaseItemColumn> {
   pageSize?: number;
   onPageChange: (current: number, pageSize: number) => void;
   rowHeight?: number;
+  /** 指定したときは表の高さを固定し、行が多いときは表の中で縦スクロールする */
+  height?: number;
   enableDebug?: boolean;
   gridContainerStyle?: React.CSSProperties;
   selectionMode?: 'single' | 'multiple' | 'none';
@@ -209,6 +211,7 @@ const DataGrid = forwardRef(
       page,
       onPageChange,
       rowHeight = 35,
+      height,
       enableDebug = false,
       gridContainerStyle,
       selectionMode = 'none',
@@ -437,7 +440,7 @@ const DataGrid = forwardRef(
           getRowId={getRowId}
           onGridReady={handleGridReady}
           gridOptions={mergedGridOptions}
-          domLayout="autoHeight"
+          domLayout={height != null ? 'normal' : 'autoHeight'}
           onSelectionChanged={handleSelectionChanged}
           // 参照専用のときは従来どおりセルフォーカスを抑止する。
           // 抑止したままだと編集（ダブルクリック／Enter）が開始できないため、編集モードでは解除する。

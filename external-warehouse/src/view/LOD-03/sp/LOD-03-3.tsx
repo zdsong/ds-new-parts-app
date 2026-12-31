@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 
-import SpPageNav from '../../../compontent/SpPageNav';
+import SpPageNav, { useFittedSpList } from '../../../compontent/SpPageNav';
 import SpPageSize, { SP_PAGE_SIZE_CHOICES } from '../../../compontent/SpPageSize';
 import SpStatusBadge from '../../../compontent/SpStatusBadge';
 import TabBar from '../../../compontent/TabBar';
@@ -92,6 +92,7 @@ const LOD_03_3: React.FC = () => {
 
     /** 倉庫コードから名称を取る */
     const warehouseName = (code: string) => warehouseOptions.find((option) => option.key === code)?.value || '';
+    const { listRef, listSx } = useFittedSpList(pageRows.length);
 
     return (
         <Box sx={spSx.page}>
@@ -115,7 +116,7 @@ const LOD_03_3: React.FC = () => {
                 <span style={{ color: '#9e9e9e', fontSize: '12px' }}>{`${startNo} - ${endNo}件を表示`}</span>
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <Box ref={listRef} sx={{ display: 'flex', flexDirection: 'column', gap: '10px', ...listSx }}>
                 {pageRows.length === 0 ? (
                     <div style={spSx.empty}>該当する移動依頼がありません。</div>
                 ) : (

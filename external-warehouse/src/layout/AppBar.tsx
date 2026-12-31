@@ -87,6 +87,7 @@ const AVAILABLE_ROUTES = [
   'LOD-04-3',
   'LOD-05-1',
   'LOD-05-3',
+  'LOD-05-6',
   'LOD-06-1',
   'LOD-07-1',
   'LOD-08-1',
@@ -237,23 +238,6 @@ interface RightToolbarProps {
 // デフォルト右側ツールバーコンポーネント
 const EmptyRightToolbar: React.FC<RightToolbarProps> = ({
 }) => {
-
-  // メニューアイテム初期データ
-  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
-
-  // 管理メニューの読み込み
-  React.useEffect(() => {
-    let active = true;
-    loadMenuItems().then((items) => {
-      if (!active || items.length === 0) return;
-      // 追記ではなく置き換える（effect 再実行時に同じメニューが二重に並ぶのを防ぐ）
-      setMenuItems(items);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   return (
   <Box
   sx={{
@@ -265,11 +249,10 @@ const EmptyRightToolbar: React.FC<RightToolbarProps> = ({
     {/* <MessageChatAppBar></MessageChatAppBar>
     <Notice></Notice> */}
     {/* ログインユーザー情報（ID・最終ログイン・ログアウト）
-        画面幅が狭いときは表示しない（メニューアイコンの領域を確保する） */}
+        画面幅が狭いときは表示しない */}
     <Box sx={hideUserInfoSx}>
       <LoginUserInfoBar />
     </Box>
-    <CustomAppBarMenu menuItems={menuItems}></CustomAppBarMenu>
   </Box>
 );}
 
@@ -351,8 +334,9 @@ const CustomAppBar: React.FC<CustomAppBarProps> = ({
     <>
     <AppBar {...props} userMenu={false} toolbar={null} sx={AppBarSx.baseAppBarSx} >
       <AppBarContainer>
-        {/* 左側セクション（ロゴ + タイトル） */}
-        <LeftSection sx={{ minWidth: 0 }}>
+        {/* 左側セクション（メニュー + ロゴ + タイトル） */}
+        <LeftSection sx={{ minWidth: 0, alignItems: 'center' }}>
+          <CustomAppBarMenu menuItems={menuTree} />
           <Box
             component="img"
             src={icon}
@@ -392,7 +376,7 @@ const CustomAppBar: React.FC<CustomAppBarProps> = ({
           </Typography>
         </LeftSection>
 
-        {/* 右側ツールバー（メッセージ/通知/メニュー） */}
+        {/* 右側ツールバー（ログインユーザー情報） */}
         <RightToolbarComponent {...rightToolbarProps} />
         <RightSection/>
       </AppBarContainer>
