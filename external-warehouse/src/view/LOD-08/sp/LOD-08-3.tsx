@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Box } from '@mui/material';
 import { useNotify } from 'react-admin';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -7,7 +7,7 @@ import useApiRequest from '../../../adapters/apiUtil';
 import { spSx } from '../../../styles/spSx';
 import LOD_99_4 from '../../LOD-99/sp/LOD-99-4';
 import LOD_99_5 from '../../LOD-99/sp/LOD-99-5';
-import { loadSavedMovePallets, saveSavedMovePallets } from '../internalMoveData';
+import { loadSavedMovePallets, saveSavedMovePallets, SavedMovePallet } from '../internalMoveData';
 import LOD_08_4 from './LOD-08-4';
 
 /**
@@ -26,13 +26,17 @@ const scanButtonStyle: React.CSSProperties = {
     borderRadius: '8px',
     alignSelf: 'flex-start',
 };
+
 const LOD_08_3: React.FC = () => {
     const notify = useNotify();
     const navigate = useNavigate();
     const location = useLocation();
     const { request } = useApiRequest();
     const savedId = ((location.state || {}) as { savedId?: string }).savedId || '';
-    const pallet = useMemo(() => loadSavedMovePallets().find((row) => row.id === savedId), [savedId]);
+    // 確定後に保存リストから外しても、この画面のパレット情報は残す
+    const [pallet] = useState<SavedMovePallet | undefined>(() =>
+        loadSavedMovePallets().find((row) => row.id === savedId)
+    );
 
     const [typeOpen, setTypeOpen] = useState(true);
     const [moveType, setMoveType] = useState<'location' | 'pallet' | ''>('');
@@ -70,7 +74,7 @@ const LOD_08_3: React.FC = () => {
         }
     };
 
-    /** 倉庫内移動を確定する */
+    /** 倉庫内移動を確定する。成功したら移動先だけ消して、この画面に留まる */
     const handleConfirm = async () => {
         if (!pallet) {
             notify('notify.pallet.number_not_specified_from_list', { type: 'warning' });
@@ -90,7 +94,9 @@ const LOD_08_3: React.FC = () => {
         );
         if (response?.code >= 200 && response?.code < 300) {
             saveSavedMovePallets(loadSavedMovePallets().filter((row) => row.id !== pallet.id));
-            navigate('/LOD-08-2');
+            setDestLocation('');
+            setDestPalletNo('');
+            notify('notify.pallet.internal_moved', { type: 'success' });
         }
     };
 

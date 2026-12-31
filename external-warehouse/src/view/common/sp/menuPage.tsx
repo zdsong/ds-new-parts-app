@@ -54,11 +54,16 @@ const COMMON_BUTTONS: MenuButton[] = [
 ];
 
 /**
- * 他の SP 画面と同じ主ボタン。
- * メニューでは文字数で幅が変わらないよう、幅だけ揃える。
+ * メニューの主ボタン。
+ * 画面イメージどおり、横幅いっぱいで角を丸めた青いボタンにする。
  */
 const menuButtonStyle: React.CSSProperties = {
     ...spSx.primaryButton,
+    width: '100%',
+    minWidth: 0,
+    height: '52px',
+    borderRadius: '8px',
+    fontSize: '16px',
 };
 
 const menuPage: React.FC = () => {
@@ -89,7 +94,7 @@ const menuPage: React.FC = () => {
     );
 
     const renderButtons = (buttons: MenuButton[]) => (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '16px', width: '100%' }}>
             {buttons.map((button) => (
                 <button
                     key={button.label}
@@ -109,7 +114,7 @@ const menuPage: React.FC = () => {
                 <label style={spSx.title}>メニュー</label>
             </Box>
 
-            <div style={spSx.sectionTitle}>■物流</div>
+            <div style={spSx.sectionTitle}>■物流（受入G）</div>
             {renderLinks(LOGISTICS_LINKS)}
             {renderButtons(LOGISTICS_BUTTONS)}
 

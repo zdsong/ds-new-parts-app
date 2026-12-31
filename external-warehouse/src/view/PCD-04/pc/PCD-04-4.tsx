@@ -24,11 +24,11 @@ import PCD_99_1 from '../../PCD-99/pc/PCD-99-1';
  *
  * 構成は設計書の画面イメージに合わせている。
  *   ・基本情報…移動依頼番号／移動状況／移動先／移動希望日／依頼者／備考
- *   ・品目一覧…「品目追加」で「移動（出庫）品目検索」を開き、選択した品目を明細に追加する
- *   ・明細の出庫数・紛失／破損数・破棄数は画面内で直接編集できる（設計書の入力欄に相当）
+ *   ・品目一覧…「在庫検索」で在庫検索 popup を開き、選択した品目を明細に追加する
+ *   ・明細の出庫数・備考は画面内で直接編集できる（設計書の入力欄に相当）
  *
  * 移動先・製品／部品の選択肢は共通 API から取得する。
- * 品目追加の検索対象は在庫情報詳細（bss_inventory_detail）で、在庫状況が在庫（PA）かつ
+ * 在庫検索の対象は在庫情報詳細（bss_inventory_detail）で、在庫状況が在庫（PA）かつ
  * 割り当て数量を超えて残っている明細とする。
  * 「移動依頼」ボタンで bss_transfer_order／bss_transfer_order_detail へ登録する。
  */
@@ -62,10 +62,8 @@ interface MoveRequestDetail {
     availableQty: number;
     /** 出庫数（今回移動する数） */
     useQty: number;
-    /** 紛失／破損数 */
-    lostQty: number;
-    /** 破棄数 */
-    discardQty: number;
+    /** 明細の備考 */
+    remark: string;
     palletNo: string;
     /** 支番のバーコード */
     barcode: string;
@@ -178,8 +176,6 @@ const PCD_04_4: React.FC = () => {
 
     // 基本情報（フォームの初期値）
     const [formData, setFormData] = useState<MoveRequestForm>(createEmptyForm);
-    // 品目追加の前に必須とする移動先
-    const [destWhCd, setDestWhCd] = useState('');
     // フォームを初期値で再描画するための世代番号
     const [formVersion, setFormVersion] = useState(0);
     // 品目明細（画面初期化時は空）
@@ -235,18 +231,15 @@ const PCD_04_4: React.FC = () => {
         return candidates.slice(start, start + SEARCH_PAGE_SIZE);
     }, [candidates, searchPage]);
 
-    /** 明細 1 行分の入力チェック結果（3つの数量の合計が保管数を超えていないか） */
-    const isOverStock = useCallback((detail: MoveRequestDetail) => {
-        const total = detail.useQty + detail.lostQty + detail.discardQty;
-        return total > detail.stockQty;
-    }, []);
+    /** 出庫数が保管数を超えていないか */
+    const isOverStock = useCallback((detail: MoveRequestDetail) => detail.useQty > detail.stockQty, []);
 
     /** 明細を削除する（列定義より先に定義する：参照時に未初期化にならないようにする） */
     const handleRemoveDetail = useCallback((id: string) => {
         setDetails((prev) => prev.filter((detail) => detail.id !== id));
     }, []);
 
-    /** 明細の列定義（出庫数・紛失／破損数・破棄数は画面内で編集できる） */
+    /** 明細の列定義（出庫数と備考は画面内で編集できる。紛失／破損数・破棄数・パレット番号は出さない） */
     const detailColumnDefs = useMemo<ColDef<MoveRequestDetail>[]>(
         () => [
             {
@@ -275,26 +268,13 @@ const PCD_04_4: React.FC = () => {
                 cellStyle: { justifyContent: 'flex-end' },
             },
             {
-                headerName: '紛失／破損数',
-                field: 'lostQty',
-                width: 140,
+                headerName: '備考',
+                field: 'remark',
+                flex: 1,
+                minWidth: 160,
                 editable: true,
                 singleClickEdit: true,
-                cellEditor: 'agNumberCellEditor',
-                cellEditorParams: { min: 0 },
-                cellStyle: { justifyContent: 'flex-end' },
             },
-            {
-                headerName: '破棄数',
-                field: 'discardQty',
-                width: 110,
-                editable: true,
-                singleClickEdit: true,
-                cellEditor: 'agNumberCellEditor',
-                cellEditorParams: { min: 0 },
-                cellStyle: { justifyContent: 'flex-end' },
-            },
-            { headerName: 'パレット番号', field: 'palletNo', width: 150 },
             {
                 headerName: '',
                 width: 90,
@@ -317,6 +297,17 @@ const PCD_04_4: React.FC = () => {
         (event: CellValueChangedEvent<MoveRequestDetail>) => {
             const field = event.colDef.field as keyof MoveRequestDetail | undefined;
             if (!field || !event.data) return;
+
+            // 備考は文字。数量列だけ数値にする
+            if (field === 'remark') {
+                const remark = event.newValue == null ? '' : String(event.newValue);
+                setDetails((prev) =>
+                    prev.map((detail) =>
+                        detail.id === event.data!.id ? { ...detail, remark } : detail
+                    )
+                );
+                return;
+            }
 
             const nextValue = normalizeNumber(event.newValue);
             setDetails((prev) =>
@@ -376,12 +367,8 @@ const PCD_04_4: React.FC = () => {
         [addedWhCd]
     );
 
-    /** 品目検索モーダルを開く。移動先が未選択のときは開かない */
+    /** 在庫検索 popup を開く。移動先の選択は待たない */
     const handleOpenItemModal = () => {
-        if (!destWhCd) {
-            notify('notify.transfer.select_destination', { type: 'warning' });
-            return;
-        }
         const condition: SearchCondition = {
             storageLocation: resolveSearchWhCd(SOURCE_WH_CD),
             itemTypes: [],
@@ -445,8 +432,7 @@ const PCD_04_4: React.FC = () => {
                 availableQty: item.availableQty,
                 // 検索画面の数量を、前画面の出庫数にする
                 useQty: item.quantity,
-                lostQty: 0,
-                discardQty: 0,
+                remark: '',
                 palletNo: item.palletNo,
                 barcode: item.barcode,
                 whCd: item.whCd,
@@ -459,7 +445,6 @@ const PCD_04_4: React.FC = () => {
         setFormData(createEmptyForm());
         setFormVersion((version) => version + 1);
         setDetails([]);
-        setDestWhCd('');
     };
 
     /** 入力を空にする */
@@ -502,8 +487,9 @@ const PCD_04_4: React.FC = () => {
                 itemName: detail.itemName,
                 storageQty: detail.stockQty,
                 usedQty: detail.useQty,
-                lostDamagedQty: detail.lostQty,
-                disposalQty: detail.discardQty,
+                lostDamagedQty: 0,
+                disposalQty: 0,
+                remarks: detail.remark,
                 palletNo: detail.palletNo,
                 barcode: detail.barcode,
             })),
@@ -525,22 +511,18 @@ const PCD_04_4: React.FC = () => {
         }
     };
 
-    /** 明細の合計数量（出庫数＋紛失／破損数＋破棄数） */
-    const totalMoveQty = details.reduce(
-        (sum, detail) => sum + detail.useQty + detail.lostQty + detail.discardQty,
-        0
-    );
+    /** 明細の出庫数合計 */
+    const totalMoveQty = details.reduce((sum, detail) => sum + detail.useQty, 0);
 
     /** 保管数を超えて入力されている明細 */
     const overStockRows = details.filter(isOverStock);
 
-    // 品目検索結果の列定義（追加のみ。検索結果側は編集しない）
+    // 品目検索結果の列定義（追加のみ。検索結果側は編集しない。パレット番号は出さない）
     const searchColumnDefs: ColDef<SearchItem>[] = [
         { headerName: '品目コード', field: 'itemCode', flex: 1, minWidth: 200 },
         { headerName: '品目名', field: 'itemName', flex: 1, minWidth: 160 },
         { headerName: '製品／部品', field: 'itemType', width: 120 },
         { headerName: '保管場所', field: 'storageLocation', width: 120 },
-        { headerName: 'パレット番号', field: 'palletNo', width: 140 },
         { headerName: '数量', field: 'quantity', width: 90, cellStyle: { justifyContent: 'flex-end' } },
         {
             headerName: '追加',
@@ -594,7 +576,6 @@ const PCD_04_4: React.FC = () => {
                             source="destWarehouse"
                             label="移動先"
                             choices={warehouseOptions}
-                            onChange={(value) => setDestWhCd(normalizeChoiceValue(value))}
                         />
                         <FormInput
                             type={'input-date'}
@@ -632,13 +613,13 @@ const PCD_04_4: React.FC = () => {
                 `}</style>
                 <div style={{ display: 'flex', justifyContent: 'flex-start', margin: '5px 0' }}>
                     <button style={buttonSx.button} type="button" onClick={handleOpenItemModal}>
-                        品目追加
+                        在庫検索
                     </button>
                 </div>
 
                 {details.length === 0 ? (
                     <Typography variant={'body2'}>
-                        移動する品目が登録されていません。「品目追加」から選択してください。
+                        移動する品目が登録されていません。「在庫検索」から選択してください。
                     </Typography>
                 ) : (
                     <>
@@ -656,12 +637,12 @@ const PCD_04_4: React.FC = () => {
                             />
                         </div>
                         <Typography variant={'body2'} sx={{ fontSize: 12, color: '#666666', mt: 1 }}>
-                            出庫数・紛失／破損数・破棄数は入力欄に直接入力できます。
+                            出庫数と備考は入力欄に直接入力できます。
                             合計 {totalMoveQty} 個
                         </Typography>
                         {overStockRows.length > 0 && (
                             <Typography variant={'body2'} sx={{ fontSize: 12, color: '#c62828', mt: 0.5 }}>
-                                出庫数・紛失／破損数・破棄数の合計が保管数を超えている明細が {overStockRows.length} 件あります。数量を確認してください。
+                                出庫数が保管数を超えている明細が {overStockRows.length} 件あります。数量を確認してください。
                             </Typography>
                         )}
                     </>
