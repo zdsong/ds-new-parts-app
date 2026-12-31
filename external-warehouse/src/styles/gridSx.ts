@@ -45,6 +45,21 @@ export const gridStyles = `
     border-right: 1px solid #C6C6C6;
   }
 
+  /* 通し番号は幅が狭いので、左右の余白だけ詰める */
+  .ag-theme-alpine .ag-header-cell.ew-seq-header,
+  .ag-theme-alpine .ag-cell.ew-seq-cell {
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+  }
+
+  /* 通し番号の見出しと数字だけ中央に揃える。他列の左寄せは変えない */
+  .ag-theme-alpine .ag-header-cell.ew-seq-header .ag-header-cell-label {
+    justify-content: center !important;
+  }
+  .ag-theme-alpine .ag-cell.ew-seq-cell {
+    justify-content: center !important;
+  }
+
   .ag-theme-alpine .ag-cell[style*="text-align: right"] {
     justify-content: flex-end !important;
   }

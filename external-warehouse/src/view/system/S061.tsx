@@ -429,6 +429,7 @@ const S061: React.FC = () => {
                                             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                                                 <thead>
                                                     <tr style={{ backgroundColor: '#2f8ee5', color: '#ffffff' }}>
+                                                        <th style={{ ...userTableHeadCell, textAlign: 'center', width: '24px', minWidth: '24px', maxWidth: '24px', padding: '6px 2px' }}>#</th>
                                                         <th style={userTableHeadCell}>ユーザーID</th>
                                                         <th style={userTableHeadCell}>ユーザー名</th>
                                                         <th style={userTableHeadCell}>ニックネーム</th>
@@ -436,8 +437,9 @@ const S061: React.FC = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {roleUsers.map((user) => (
+                                                    {roleUsers.map((user, index) => (
                                                         <tr key={user.userId} style={{ borderBottom: '1px solid #eeeeee' }}>
+                                                            <td style={{ ...userTableBodyCell, textAlign: 'center', width: '24px', minWidth: '24px', maxWidth: '24px', padding: '6px 2px' }}>{index + 1}</td>
                                                             <td style={userTableBodyCell}>{user.userId}</td>
                                                             <td style={userTableBodyCell}>{user.userName}</td>
                                                             <td style={userTableBodyCell}>{user.nickName}</td>

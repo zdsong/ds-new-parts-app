@@ -60,7 +60,7 @@ const FIRST_ARTICLE_OPTIONS = [
     { key: '0', value: 'なし' },
 ];
 
-const TABLE_HEADERS = ['ロケ番', '品目CD', '品目名', 'パレット番号', '在庫数', '入庫日', 'ロット番号', '初物', 'システム備考'];
+const TABLE_HEADERS = ['#', 'ロケ番', '品目CD', '品目名', 'パレット番号', '在庫数', '入庫日', 'ロット番号', '初物', 'システム備考'];
 
 const tableStyle: React.CSSProperties = {
     width: '100%',
@@ -199,6 +199,12 @@ const LOD_09_1: React.FC = () => {
     const currentPage = Math.min(Math.max(page, 1), totalPages);
     const pageRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
     const groupedRows = useMemo(() => groupRowsByLocation(pageRows), [pageRows]);
+    // 表示中の行を上から 1, 2, 3 と振る
+    const rowNumbers = useMemo(() => {
+        const numbers = new Map<string, number>();
+        pageRows.forEach((row, index) => numbers.set(row.id, index + 1));
+        return numbers;
+    }, [pageRows]);
 
     useEffect(() => {
         const tableBox = tableBoxRef.current;
@@ -336,7 +342,10 @@ const LOD_09_1: React.FC = () => {
                 <thead>
                     <tr>
                         {TABLE_HEADERS.map((header) => (
-                            <th key={header} style={headerCellStyle}>
+                            <th
+                                key={header}
+                                style={header === '#' ? { ...headerCellStyle, width: '28px', minWidth: '28px', maxWidth: '28px', padding: '8px 2px' } : headerCellStyle}
+                            >
                                 {header}
                             </th>
                         ))}
@@ -353,6 +362,7 @@ const LOD_09_1: React.FC = () => {
                         groupedRows.map((group) =>
                             group.map((row, index) => (
                                 <tr key={row.id}>
+                                    <td style={{ ...bodyCellStyle, textAlign: 'center', width: '28px', minWidth: '28px', maxWidth: '28px', padding: '6px 2px' }}>{rowNumbers.get(row.id)}</td>
                                     {index === 0 && (
                                         <td rowSpan={group.length} style={bodyCellStyle}>
                                             {row.locCd}

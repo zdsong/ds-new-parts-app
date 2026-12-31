@@ -330,6 +330,7 @@ const P008: React.FC<SearchFormProps> = () => {
             }} aria-label="error table">
               <TableHead>
                 <TableRow sx={{ backgroundColor: 'var(--mui-yamato-page-header-color)' }}>
+                  <TableCell align="center" sx={{ color: 'white', fontWeight: 'bold', width: '28px', minWidth: '28px', maxWidth: '28px', padding: '6px 2px' }}>#</TableCell>
                   <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>ファイル</TableCell>
                   <TableCell sx={{ color: 'white', fontWeight: 'bold', width: '170px' }}>行目（ヘッダ含め）</TableCell>
                   <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>エラーメッセージ</TableCell>
@@ -344,6 +345,7 @@ const P008: React.FC<SearchFormProps> = () => {
                       backgroundColor: index % 2 === 0 ? '#f5f5f5' : 'white'
                     }}
                   >
+                    <TableCell align="center" sx={{ width: '28px', minWidth: '28px', maxWidth: '28px', padding: '6px 2px' }}>{index + 1}</TableCell>
                     <TableCell component="th" scope="row">
                       {error.objectName}
                     </TableCell>

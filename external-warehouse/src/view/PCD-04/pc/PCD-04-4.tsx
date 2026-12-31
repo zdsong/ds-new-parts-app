@@ -243,8 +243,8 @@ const PCD_04_4: React.FC = () => {
     const detailColumnDefs = useMemo<ColDef<MoveRequestDetail>[]>(
         () => [
             {
-                headerName: 'No',
-                width: 60,
+                headerName: '#',
+                width: 50,
                 valueGetter: (params) => (params.node?.rowIndex ?? 0) + 1,
                 cellStyle: { justifyContent: 'center' },
             },

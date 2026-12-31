@@ -147,7 +147,7 @@ const PCD_04_2: React.FC = () => {
 
     const columns = useMemo<ColDef<InboundItem>[]>(
         () => [
-            { headerName: 'No', valueGetter: (params) => (params.node?.rowIndex ?? 0) + 1, width: 70 },
+            { headerName: '#', valueGetter: (params) => (params.node?.rowIndex ?? 0) + 1, width: 50, cellStyle: { justifyContent: 'center' } },
             { headerName: '品目CD', field: 'itemCode', width: 180 },
             { headerName: '品目名', field: 'itemName', flex: 1, minWidth: 180 },
             { headerName: '入庫数', field: 'quantity', width: 110, editable: true },

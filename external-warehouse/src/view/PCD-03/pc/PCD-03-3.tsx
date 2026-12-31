@@ -170,8 +170,8 @@ const PCD_03_3: React.FC = () => {
     const detailColumns = useMemo<ColDef<ReceivingItem>[]>(
         () => [
             {
-                headerName: 'No',
-                width: 70,
+                headerName: '#',
+                width: 50,
                 valueGetter: (params) => (params.node?.rowIndex ?? 0) + 1,
                 cellStyle: { justifyContent: 'center' },
             },
@@ -192,8 +192,8 @@ const PCD_03_3: React.FC = () => {
     const editColumns = useMemo<ColDef<ReceivingItem>[]>(
         () => [
             {
-                headerName: 'No',
-                width: 70,
+                headerName: '#',
+                width: 50,
                 valueGetter: (params) => (params.node?.rowIndex ?? 0) + 1,
                 cellStyle: { justifyContent: 'center' },
             },

@@ -303,16 +303,42 @@ const DataGrid = forwardRef(
       };
     }, [selectionMode, selectedRow, rowUniqueKey]);
 
-    // 選択列 + 業務列をマージ
+    // 青い見出しの一覧だけ、左端に通し番号を出す。編集用の白い見出しには付けない
+    const sequenceColumn = useMemo<ColDef<T> | null>(() => {
+      if (editing) return null;
+      const hasSequence = columnDefs.some((col) => col.headerName === '#' || col.headerName === 'No');
+      if (hasSequence) return null;
+      return {
+        headerName: '#',
+        width: 50,
+        minWidth: 50,
+        maxWidth: 50,
+        sortable: false,
+        ...columnBaseStyle,
+        headerClass: 'ew-seq-header',
+        cellClass: 'ew-seq-cell',
+        valueGetter: (params) => (params.node?.rowIndex ?? 0) + 1,
+        cellStyle: { justifyContent: 'center' },
+      };
+    }, [columnDefs, editing]);
+
+    // 通し番号は選択列より左に出す
     const memoizedColumnDefs = useMemo<ColDef<T>[]>(
-      () => [
-        selectionColumn,
-        ...columnDefs.map((col) => {
+      () => {
+        const businessColumns = columnDefs.map((col) => {
           const mergedCol = {
             ...DEFAULT_COL_DEF,
             sortable,
             ...col,
           } as ColDef<T>;
+
+          if (mergedCol.headerName === '#') {
+            mergedCol.minWidth = mergedCol.width ?? 50;
+            mergedCol.maxWidth = mergedCol.width ?? 50;
+            mergedCol.headerClass = 'ew-seq-header';
+            mergedCol.cellClass = 'ew-seq-cell';
+            mergedCol.cellStyle = { justifyContent: 'center' };
+          }
           
           if (mergedCol.width === undefined && mergedCol.flex === undefined) {
             mergedCol.flex = 1;
@@ -341,9 +367,17 @@ const DataGrid = forwardRef(
           }
           
           return mergedCol;
-        })
-      ],
-      [selectionColumn, columnDefs, sortable]
+        });
+        const pageSequence = businessColumns.find((col) => col.headerName === '#');
+        const restColumns = businessColumns.filter((col) => col.headerName !== '#');
+        const leadingSequence = sequenceColumn ?? pageSequence;
+        return [
+          ...(leadingSequence ? [leadingSequence] : []),
+          selectionColumn,
+          ...restColumns,
+        ];
+      },
+      [selectionColumn, sequenceColumn, columnDefs, sortable]
     );
     // 選択行取得（単一/複数対応）
     const getSelectedRows = useCallback((): T[] => {
