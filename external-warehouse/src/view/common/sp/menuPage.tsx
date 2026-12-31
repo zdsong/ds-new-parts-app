@@ -33,8 +33,8 @@ const LOGISTICS_LINKS: MenuLink[] = [
 
 const WAREHOUSE_LINKS: MenuLink[] = [
     { text: '入庫予定の品目が4件あります', path: '/SP304' },
-    { text: '本日出庫予定の出庫依頼が2件あります', path: '/SP501' },
-    { text: '期日を過ぎた出庫依頼が1件あります', path: '/SP501' },
+    { text: '本日出庫予定の出庫依頼が2件あります', path: '/LOD-07-1' },
+    { text: '期日を過ぎた出庫依頼が1件あります', path: '/LOD-07-1' },
 ];
 
 const LOGISTICS_BUTTONS: MenuButton[] = [
@@ -42,7 +42,7 @@ const LOGISTICS_BUTTONS: MenuButton[] = [
 ];
 
 const WAREHOUSE_BUTTONS: MenuButton[] = [
-    { label: 'ロケ入庫登録', path: '/SP401' },
+    { label: '外部ロケ入庫', path: '/LOD-06-1' },
     { label: '倉庫内移動', path: '/LOD-08-1' },
     { label: '保管状況確認', path: '/LOD-09-1' },
 ];
@@ -50,7 +50,7 @@ const WAREHOUSE_BUTTONS: MenuButton[] = [
 const COMMON_BUTTONS: MenuButton[] = [
     { label: 'パレット番号一覧', path: '/LOD-05-1' },
     { label: 'パレット番号発番', path: '/LOD-05-3' },
-    { label: 'ロケ出庫登録', path: '/SP501' },
+    { label: '外部ロケ出庫', path: '/LOD-07-1' },
 ];
 
 /**

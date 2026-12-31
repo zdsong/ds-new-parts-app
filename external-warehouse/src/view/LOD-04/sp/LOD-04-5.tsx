@@ -11,7 +11,6 @@ import { normalizeChoiceValue } from '../../../utils/palletData';
 import type { OptionItem } from '../../../utils/palletData';
 import {
     findReceivingHistory,
-    isExternalWarehouse,
     isProductCategory,
     loadReceivingHistories,
     ReceivingHistory,
@@ -24,7 +23,7 @@ import {
  * 画面イメージ：WF LOD_受入管理 の受入詳細/編集。
  * 同じファイルで参照モードと編集モードを切り替える。
  * パレット番号が発番済みの受入は編集できない。
- * 保管先が外部倉庫で未発番のときは、パレット番号発番へ進める。
+ * 未発番の受入詳細では、見出しの下にパレット番号発番を出す。
  */
 
 const formColumn: React.CSSProperties = {
@@ -165,7 +164,8 @@ const LOD_04_5: React.FC = () => {
     }
 
     const product = isProductCategory(row.itemCategory, row.itemCategoryLabel);
-    const showPalletIssue = !editing && isExternalWarehouse(row.warehouseName) && !row.palletIssued;
+    // 受入詳細の見出し下に出す。発番済みと編集中は出さない
+    const showPalletIssue = !editing && !row.palletIssued;
 
     return (
         <Box sx={spSx.page}>
@@ -173,8 +173,17 @@ const LOD_04_5: React.FC = () => {
                 <label style={spSx.title}>{editing ? '受入編集' : '受入詳細'}</label>
             </Box>
             {showPalletIssue && (
-                <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '8px 0' }}>
-                    <button type="button" style={{ ...spSx.secondaryButton, width: 'auto', padding: '0 12px' }} onClick={openPalletIssue}>
+                <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 8px' }}>
+                    <button
+                        type="button"
+                        style={{
+                            ...spSx.primaryButton,
+                            width: 'min(280px, 78%)',
+                            minWidth: 0,
+                            borderRadius: '8px',
+                        }}
+                        onClick={openPalletIssue}
+                    >
                         パレット番号発番
                     </button>
                 </div>

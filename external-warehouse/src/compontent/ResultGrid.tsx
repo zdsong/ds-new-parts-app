@@ -58,6 +58,14 @@ export interface ResultGridProps<T extends { id: string | number }> {
     showBottomPagination?: boolean;
     /** 表示件数の下（戻るボタンなど） */
     bottomLeft?: React.ReactNode;
+    /** 検索結果と同じ行の右端。一括操作などを置く */
+    footerRight?: React.ReactNode;
+    /** 表示件数の位置。summaryRight は検索結果と同じ行の右端 */
+    pageSizePlacement?: 'below' | 'summaryRight';
+    /** 表の下にページ切替を出す */
+    showBottomPageLinks?: boolean;
+    /** 検索結果行の位置。above は表の上 */
+    summaryPlacement?: 'below' | 'above';
     page?: number;
     pageSize?: number;
     defaultPageSize?: number;
@@ -171,6 +179,10 @@ function ResultGridInner<T extends { id: string | number }>(
         showTopPagination = false,
         showBottomPagination = false,
         bottomLeft,
+        footerRight,
+        pageSizePlacement = 'below',
+        showBottomPageLinks = false,
+        summaryPlacement = 'below',
         page,
         pageSize,
         defaultPageSize = DEFAULT_PAGE_SIZE,
@@ -226,8 +238,62 @@ function ResultGridInner<T extends { id: string | number }>(
     const showPagination = showTopPagination || showBottomPagination;
     const showResultFooter = showResultSummary || showPagination;
 
+    const summaryBlock = (showResultFooter || footerRight != null || (showPageSize && pageSizePlacement === 'summaryRight')) && (
+                <div style={{ ...resultFooterStyle, marginTop: summaryPlacement === 'above' ? 0 : '12px', marginBottom: summaryPlacement === 'above' ? '8px' : 0 }}>
+                    {showResultSummary ? (
+                        <div style={resultSummaryStyle}>
+                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                                検索結果：{total}件
+                            </Typography>
+                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                                {rangeStart} - {rangeEnd}件を表示
+                            </Typography>
+                        </div>
+                    ) : (
+                        <span />
+                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '1rem', marginLeft: 'auto' }}>
+                        {showPagination && pageSizePlacement !== 'summaryRight' && (
+                            <PageLinks page={currentPage} totalPages={total === 0 ? 0 : totalPages} onChange={changePage} />
+                        )}
+                        {/* 検索結果の右端に、画面側の操作を寄せる */}
+                        {footerRight}
+                        {showPageSize && pageSizePlacement === 'summaryRight' && (
+                            <div style={{ ...pageSizeStyle, marginTop: 0 }}>
+                                <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                                    表示件数
+                                </Typography>
+                                <Select
+                                    size="small"
+                                    value={currentSize}
+                                    onChange={(event) => changePageSize(Number(event.target.value))}
+                                    sx={{ height: 28, minWidth: 64, fontSize: 13, backgroundColor: '#ffffff' }}
+                                >
+                                    {pageSizeChoices.map((size) => (
+                                        <MenuItem key={size} value={size} sx={{ fontSize: 13 }}>
+                                            {size}
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+                                <Typography variant={'body2'} sx={{ fontSize: 13 }}>
+                                    件
+                                </Typography>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+
+    const topPageLinks = showTopPagination && pageSizePlacement === 'summaryRight' && (
+                <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%', margin: '4px 0 8px' }}>
+                    <PageLinks page={currentPage} totalPages={total === 0 ? 0 : totalPages} onChange={changePage} />
+                </div>
+            );
+
     return (
         <div>
+            {summaryPlacement === 'above' && summaryBlock}
+            {summaryPlacement === 'above' && topPageLinks}
             <div className="ag-theme-alpine result-grid" style={{ ...tableSx.tableContainer, marginTop: 0 }}>
                 <DataGrid<T>
                     ref={gridRef}
@@ -263,27 +329,17 @@ function ResultGridInner<T extends { id: string | number }>(
                 }
             `}</style>
 
-            {showResultFooter && (
-                <div style={resultFooterStyle}>
-                    {showResultSummary ? (
-                        <div style={resultSummaryStyle}>
-                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                                検索結果：{total}件
-                            </Typography>
-                            <Typography variant={'body2'} sx={{ fontSize: 13 }}>
-                                {rangeStart} - {rangeEnd}件を表示
-                            </Typography>
-                        </div>
-                    ) : (
-                        <span />
-                    )}
-                    {showPagination && (
-                        <PageLinks page={currentPage} totalPages={total === 0 ? 0 : totalPages} onChange={changePage} />
-                    )}
+            {summaryPlacement !== 'above' && summaryBlock}
+            {summaryPlacement !== 'above' && topPageLinks}
+
+            {/* 表の下のページ切替 */}
+            {showBottomPageLinks && (
+                <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginTop: '8px' }}>
+                    <PageLinks page={currentPage} totalPages={total === 0 ? 0 : totalPages} onChange={changePage} />
                 </div>
             )}
 
-            {showPageSize && (
+            {showPageSize && pageSizePlacement !== 'summaryRight' && (
                 <div style={pageSizeStyle}>
                     <Typography variant={'body2'} sx={{ fontSize: 13 }}>
                         表示件数

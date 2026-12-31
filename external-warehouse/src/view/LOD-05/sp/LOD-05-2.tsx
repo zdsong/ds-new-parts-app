@@ -7,34 +7,43 @@ import { spFormInputSx, spSx } from '../../../styles/spSx';
 import type { OptionItem } from '../../../utils/palletData';
 
 export interface PalletSearchCondition {
-    palletNo: string;
-    category: string;
-    inboundDate: string;
-    storageLocation: string;
-    locationNo: string;
-    palletStatuses: string[];
+    warehouseCode: string;
+    receivedFrom: string;
+    receivedTo: string;
+    itemCategories: string[];
+    itemCode: string;
+    printStatuses: string[];
+    csvStatuses: string[];
 }
 
 interface PalletSearchPopupProps {
     open: boolean;
     condition: PalletSearchCondition;
     classificationOptions: OptionItem[];
-    palletStatusOptions: OptionItem[];
     warehouseOptions: OptionItem[];
-    locationOptions: OptionItem[];
-    onWarehouseChange: (whCd: string) => void;
     onClose: () => void;
     onSearch: (condition: PalletSearchCondition) => void;
 }
 
 const EMPTY_CONDITION: PalletSearchCondition = {
-    palletNo: '',
-    category: '',
-    inboundDate: '',
-    storageLocation: '',
-    locationNo: '',
-    palletStatuses: [],
+    warehouseCode: '',
+    receivedFrom: '',
+    receivedTo: '',
+    itemCategories: [],
+    itemCode: '',
+    printStatuses: [],
+    csvStatuses: [],
 };
+
+const PRINT_OPTIONS: OptionItem[] = [
+    { key: '0', value: '未印刷' },
+    { key: '1', value: '印刷済' },
+];
+
+const CSV_OPTIONS: OptionItem[] = [
+    { key: '0', value: '未出力' },
+    { key: '1', value: '出力済' },
+];
 
 /** 選択値を取り出す */
 const normalizeChoiceValue = (value: unknown): string => {
@@ -42,31 +51,34 @@ const normalizeChoiceValue = (value: unknown): string => {
     return normalized === undefined || normalized === null ? '' : String(normalized);
 };
 
+/** 複数選択の値をコードの配列にする */
+const normalizeChoiceList = (value: unknown): string[] =>
+    Array.isArray(value) ? value.map((item) => normalizeChoiceValue(item)).filter(Boolean) : [];
+
 /**
  * パレット番号検索 popup（LOD-05-2）
  *
  * スマホのパレット番号一覧で、絞り込み条件を指定する。
+ * 条件項目は PC のパレット番号表印刷と同じにする。
  */
 const LOD_05_2: React.FC<PalletSearchPopupProps> = ({
     open,
     condition,
     classificationOptions,
-    palletStatusOptions,
     warehouseOptions,
-    locationOptions,
-    onWarehouseChange,
     onClose,
     onSearch,
 }) => {
     const [formKey, setFormKey] = useState(0);
+    const [dateRange, setDateRange] = useState({ startDate: condition.receivedFrom, endDate: condition.receivedTo });
 
     useEffect(() => {
         if (!open) {
             return;
         }
         setFormKey((key) => key + 1);
-        onWarehouseChange(condition.storageLocation);
-    }, [open, condition, onWarehouseChange]);
+        setDateRange({ startDate: condition.receivedFrom, endDate: condition.receivedTo });
+    }, [open, condition]);
 
     if (!open) {
         return null;
@@ -85,41 +97,68 @@ const LOD_05_2: React.FC<PalletSearchPopupProps> = ({
                         toolbar={false}
                         defaultValues={condition}
                         onSubmit={(values: Record<string, unknown>) => {
-                            const palletStatuses = Array.isArray(values?.palletStatuses)
-                                ? values.palletStatuses.map((value) => normalizeChoiceValue(value)).filter(Boolean)
-                                : [];
                             onSearch({
-                                palletNo: String(values?.palletNo || '').trim(),
-                                category: normalizeChoiceValue(values?.category),
-                                inboundDate: String(values?.inboundDate || ''),
-                                storageLocation: normalizeChoiceValue(values?.storageLocation),
-                                locationNo: normalizeChoiceValue(values?.locationNo),
-                                palletStatuses,
+                                warehouseCode: normalizeChoiceValue(values?.warehouseCode),
+                                receivedFrom: dateRange.startDate,
+                                receivedTo: dateRange.endDate,
+                                itemCategories: normalizeChoiceList(values?.itemCategories),
+                                itemCode: String(values?.itemCode || '').trim(),
+                                printStatuses: normalizeChoiceList(values?.printStatuses),
+                                csvStatuses: normalizeChoiceList(values?.csvStatuses),
                             });
                         }}
                     >
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
-                            <FormInput type={'text'} source="palletNo" label="パレット番号" structure="top-bottom" sx={spFormInputSx} />
-                            <FormInput type={'filter-select'} source="category" label="区分" structure="top-bottom" sx={spFormInputSx} choices={classificationOptions} />
-                            <FormInput type={'input-date'} source="inboundDate" label="入庫日" structure="top-bottom" sx={spFormInputSx} />
                             <FormInput
                                 type={'filter-select'}
-                                source="storageLocation"
-                                label="保管場所"
+                                source="warehouseCode"
+                                label="倉庫"
                                 structure="top-bottom"
                                 sx={spFormInputSx}
                                 choices={warehouseOptions}
-                                onChange={(value) => onWarehouseChange(normalizeChoiceValue(value))}
                             />
-                            <FormInput type={'filter-select'} source="locationNo" label="ロケ番" structure="top-bottom" sx={spFormInputSx} choices={locationOptions} />
-                            <FormInput type={'multiple-choice'} source="palletStatuses" label="パレット状態" structure="top-bottom" sx={spFormInputSx} choices={palletStatusOptions} />
+                            <FormInput
+                                type={'input-daterange'}
+                                source="receivedDate"
+                                label="受入日"
+                                structure="top-bottom"
+                                sx={spFormInputSx}
+                                onChange={(value: { startDate?: string; endDate?: string }) =>
+                                    setDateRange({ startDate: value?.startDate || '', endDate: value?.endDate || '' })
+                                }
+                            />
+                            <FormInput
+                                type={'multiple-choice'}
+                                source="itemCategories"
+                                label="品目CD"
+                                structure="top-bottom"
+                                sx={spFormInputSx}
+                                choices={classificationOptions}
+                            />
+                            <FormInput type={'text'} source="itemCode" label="品目CD" structure="top-bottom" sx={spFormInputSx} />
+                            <FormInput
+                                type={'multiple-choice'}
+                                source="printStatuses"
+                                label="印刷"
+                                structure="top-bottom"
+                                sx={spFormInputSx}
+                                choices={PRINT_OPTIONS}
+                            />
+                            <FormInput
+                                type={'multiple-choice'}
+                                source="csvStatuses"
+                                label="CSV出力"
+                                structure="top-bottom"
+                                sx={spFormInputSx}
+                                choices={CSV_OPTIONS}
+                            />
                             <div style={spSx.buttonBar}>
                                 <button
                                     type="button"
                                     style={spSx.secondaryButton}
                                     onClick={() => {
                                         setFormKey((key) => key + 1);
-                                        onWarehouseChange('');
+                                        setDateRange({ startDate: '', endDate: '' });
                                         onSearch(EMPTY_CONDITION);
                                     }}
                                 >

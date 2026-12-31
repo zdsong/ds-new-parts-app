@@ -45,19 +45,6 @@ const cardStyle: React.CSSProperties = {
     boxSizing: 'border-box',
 };
 
-const metaLabelStyle: React.CSSProperties = {
-    color: '#9e9e9e',
-    fontSize: '11px',
-    lineHeight: 1.3,
-};
-
-const metaValueStyle: React.CSSProperties = {
-    color: '#212121',
-    fontSize: '13px',
-    lineHeight: 1.4,
-    wordBreak: 'break-all',
-};
-
 const LOD_04_1: React.FC = () => {
     const navigate = useNavigate();
     const { request } = useApiRequest();
@@ -97,15 +84,16 @@ const LOD_04_1: React.FC = () => {
         navigate('/LOD-04-5', { state: { receiptNo: row.receiptNo, mode } });
     };
 
-    /** いまの検索条件を1行にまとめる */
-    const conditionSummary = () => {
+    /** いまの検索条件を、画面イメージどおり最大3行で出す */
+    const conditionLines = () => {
         const warehouse = warehouseOptions.find((option) => option.key === condition.warehouseCode)?.value || '';
         const received = [condition.receivedFrom, condition.receivedTo].filter(Boolean).join('～');
         const categories = condition.itemCategories
             .map((code) => classificationOptions.find((option) => option.key === code)?.value || code)
             .join('・');
-        const parts = [warehouse, received, condition.itemCode, categories].filter(Boolean);
-        return parts.length > 0 ? parts.join(' ') : '条件なし';
+        // 倉庫・受入日・品目CD・品目区分を、指定があるものだけ1行ずつ出す
+        const lines = [warehouse, received, condition.itemCode, categories].filter(Boolean);
+        return lines.length > 0 ? lines : ['条件なし'];
     };
 
     return (
@@ -113,14 +101,37 @@ const LOD_04_1: React.FC = () => {
             <Box sx={spSx.titleBar}>
                 <label style={spSx.title}>受入履歴一覧</label>
             </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-start' }}>
-                <button type="button" style={spSx.primaryButton} onClick={() => navigate('/LOD-04-3')}>
-                    受入登録
-                </button>
-            </Box>
-            <Box sx={{ ...spSx.titleActionBar, justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '13px' }}>{conditionSummary()}</span>
-                <button type="button" style={spSx.primaryButton} onClick={() => setSearchOpen(true)}>
+            {/* 受入登録は画面幅いっぱいに出す */}
+            <button
+                type="button"
+                style={{ ...spSx.primaryButton, width: '100%', minWidth: 0, borderRadius: '8px' }}
+                onClick={() => navigate('/LOD-04-3')}
+            >
+                受入登録
+            </button>
+            {/* 左に検索条件、右に条件変更のリンクを置く */}
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0, flex: 1 }}>
+                    {conditionLines().map((line, index) => (
+                        <span key={`${index}-${line}`} style={{ fontSize: '13px', lineHeight: 1.5, color: '#212121', wordBreak: 'break-all' }}>
+                            {line}
+                        </span>
+                    ))}
+                </Box>
+                <button
+                    type="button"
+                    onClick={() => setSearchOpen(true)}
+                    style={{
+                        border: 'none',
+                        background: 'transparent',
+                        padding: 0,
+                        color: 'var(--mui-page-header-color)',
+                        fontSize: '13px',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                    }}
+                >
                     条件を変更
                 </button>
             </Box>
@@ -156,20 +167,10 @@ const LOD_04_1: React.FC = () => {
                                 <span style={{ color: '#757575', fontSize: '12px' }}>{row.itemCategoryLabel}</span>
                             </div>
                             <div style={{ color: '#212121', fontSize: '16px', fontWeight: 700 }}>{row.itemName}</div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
-                                <div>
-                                    <div style={metaLabelStyle}>品目CD</div>
-                                    <div style={metaValueStyle}>{row.itemCode}</div>
-                                </div>
-                                <div>
-                                    <div style={metaLabelStyle}>受入日</div>
-                                    <div style={metaValueStyle}>{row.receivedAt}</div>
-                                </div>
-                                <div>
-                                    <div style={metaLabelStyle}>数量</div>
-                                    <div style={metaValueStyle}>{row.quantity.toLocaleString('ja-JP')}</div>
-                                </div>
-                            </div>
+                            {/* 品目CD・受入日・数量は、担当者と同じく1行ずつ出す */}
+                            <div style={{ color: '#616161', fontSize: '13px' }}>{`品目CD：${row.itemCode || '－'}`}</div>
+                            <div style={{ color: '#616161', fontSize: '13px' }}>{`受入日：${row.receivedAt || '－'}`}</div>
+                            <div style={{ color: '#616161', fontSize: '13px' }}>{`数量：${row.quantity.toLocaleString('ja-JP')}`}</div>
                             <div style={{ color: '#616161', fontSize: '13px' }}>{`担当者：${row.operatorName || '－'}`}</div>
                             <div style={{ color: '#616161', fontSize: '13px' }}>{`保管先倉庫：${row.warehouseName || '－'}`}</div>
                             <div style={{ color: '#616161', fontSize: '13px' }}>{`パレット番号：${row.palletNo || '－'}`}</div>

@@ -28,7 +28,6 @@ const CARD_PLACEHOLDER = 'xxxxxxxxxx';
 const PRODUCTION_CARDS: MenuCard[] = [
     { title: '入庫依頼', path: '/PCD-03-1' },
     { title: '移動依頼管理', path: '/PCD-04-1' },
-    { title: '在庫管理', path: '/P501' },
 ];
 
 const LOGISTICS_LINKS: MenuLink[] = [

@@ -460,6 +460,8 @@ const LOD_04_3: React.FC = () => {
             />
             <LOD_99_1
                 open={partScanOpen}
+                multiple
+                actionLabel="品目コードを読み取る"
                 onClose={() => setPartScanOpen(false)}
                 onAdd={(item) => addPendingItems([item])}
             />

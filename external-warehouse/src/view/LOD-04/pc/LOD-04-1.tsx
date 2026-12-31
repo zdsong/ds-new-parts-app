@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 
 import PageContainer from '../../../compontent/PageContainer';
 import FormInput from '../../../compontent/FormInput';
-import ResultGrid from '../../../compontent/ResultGrid';
+import ResultGrid, { ResultGridRef } from '../../../compontent/ResultGrid';
 import useApiRequest from '../../../adapters/apiUtil';
 import {
     buttonSx,
@@ -35,6 +35,7 @@ import {
  * 画面イメージ：WF LOD_受入管理 の受入履歴一覧。
  * 検索条件は倉庫・受入日・品目CD・品目区分。
  * 受入番号から詳細を開く。
+ * チェックした受入と保管倉庫を選び、一括振分から品目振分確認へ進む。
  */
 
 const INITIAL_CONDITION: ReceivingSearchCondition = {
@@ -62,6 +63,7 @@ const LOD_04_1: React.FC = () => {
     const navigate = useNavigate();
     const { request } = useApiRequest();
     const dateRef = useRef<any>(null);
+    const gridRef = useRef<ResultGridRef<ReceivingHistory>>(null);
 
     const [formValues, setFormValues] = useState<ReceivingSearchCondition>(INITIAL_CONDITION);
     const [formVersion, setFormVersion] = useState(0);
@@ -71,6 +73,7 @@ const LOD_04_1: React.FC = () => {
     const [rows, setRows] = useState<ReceivingHistory[]>(() => loadReceivingHistories());
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>(DEFAULT_CATEGORY_OPTIONS);
+    const [allocateWarehouse, setAllocateWarehouse] = useState('');
 
     /** 倉庫と品目区分の選択肢を取得する */
     useEffect(() => {
@@ -109,6 +112,7 @@ const LOD_04_1: React.FC = () => {
         setFormValues(next);
         setPage(1);
         setRows(filterReceivingHistories(loadReceivingHistories(), next));
+        gridRef.current?.clearSelection();
     };
 
     /** 検索条件をクリアし、履歴をすべて表示する */
@@ -119,11 +123,34 @@ const LOD_04_1: React.FC = () => {
         dateRef.current?.clear?.();
         setPage(1);
         setRows(loadReceivingHistories());
+        gridRef.current?.clearSelection();
     };
 
     /** 受入番号から詳細を開く */
     const handleOpenDetail = (row: ReceivingHistory) => {
         navigate('/LOD-04-5', { state: { receiptNo: row.receiptNo } });
+    };
+
+    /** 選択した受入と保管倉庫を、品目振分確認へ渡す */
+    const handleAllocate = () => {
+        const selected = gridRef.current?.getSelectedRows() || [];
+        if (selected.length === 0) {
+            notify('notify.receiving.select_allocate_rows', { type: 'warning' });
+            return;
+        }
+        if (!allocateWarehouse) {
+            notify('notify.receiving.allocate_warehouse_required', { type: 'warning' });
+            return;
+        }
+        const warehouseName =
+            warehouseOptions.find((option) => option.key === allocateWarehouse)?.value || allocateWarehouse;
+        navigate('/LOD-04-1-5', {
+            state: {
+                warehouseCode: allocateWarehouse,
+                warehouseName,
+                receiptNos: selected.map((row) => row.receiptNo),
+            },
+        });
     };
 
     const columnDefs = useMemo<ColDef<ReceivingHistory>[]>(
@@ -206,6 +233,7 @@ const LOD_04_1: React.FC = () => {
 
             <div style={resultSectionTitleStyle}>■検索結果一覧</div>
             <ResultGrid<ReceivingHistory>
+                ref={gridRef}
                 columnDefs={columnDefs}
                 rowData={rows}
                 showResultSummary
@@ -219,11 +247,42 @@ const LOD_04_1: React.FC = () => {
                     setPageSize(value);
                     setPage(1);
                 }}
+                selectionMode="multiple"
+                selectOnRowClick={false}
                 noRowsShow="該当する受入履歴がありません。"
                 bottomLeft={
                     <button type="button" style={buttonSx.backButton} onClick={() => navigate(-1)}>
                         戻る
                     </button>
+                }
+                footerRight={
+                    // 検索結果の右端に、保管倉庫と一括振分を寄せる
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '12px' }}>
+                        <span style={{ fontSize: '14px', whiteSpace: 'nowrap' }}>保管倉庫</span>
+                        <select
+                            value={allocateWarehouse}
+                            onChange={(event) => setAllocateWarehouse(event.target.value)}
+                            style={{
+                                height: '32px',
+                                minWidth: '220px',
+                                padding: '0 8px',
+                                border: '1px solid #c4c4c4',
+                                borderRadius: '4px',
+                                backgroundColor: '#ffffff',
+                                fontSize: '14px',
+                            }}
+                        >
+                            <option value="">選択してください</option>
+                            {warehouseOptions.map((option) => (
+                                <option key={option.key} value={option.key}>
+                                    {option.value}
+                                </option>
+                            ))}
+                        </select>
+                        <button type="button" style={buttonSx.button} onClick={handleAllocate}>
+                            一括振分
+                        </button>
+                    </div>
                 }
             />
         </PageContainer>

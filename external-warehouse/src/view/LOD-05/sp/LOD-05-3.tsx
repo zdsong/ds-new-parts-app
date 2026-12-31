@@ -1,12 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/material';
 import { SimpleForm, useNotify } from 'react-admin';
-import { useLocation, useNavigate } from 'react-router-dom';
-import DeliveryNoteScan from '../../../compontent/DeliveryNoteScan';
+import { useNavigate } from 'react-router-dom';
 import FormInput from '../../../compontent/FormInput';
-import SpQuantityInput from '../../../compontent/SpQuantityInput';
 import useApiRequest from '../../../adapters/apiUtil';
-import { spFormInputSx, spSquareReadonlyStyle, spSx } from '../../../styles/spSx';
+import { spFormInputSx, spSquareInputStyle, spSx } from '../../../styles/spSx';
 import {
     createDetailFromItem,
     formatIssuedPalletNo,
@@ -15,34 +13,51 @@ import {
     printPalletLabels,
 } from '../../../utils/palletData';
 import type { ItemMaster, OptionItem, PalletDetailItem } from '../../../utils/palletData';
+import { isProductCategory, nowText } from '../../LOD-04/receivingHistoryData';
+import { loadMoveTaskRows, MoveTaskRow } from '../../LOD-03/taskData';
 import LOD_99_1, { ScannedItem } from '../../LOD-99/sp/LOD-99-1';
 import LOD_99_2 from '../../LOD-99/sp/LOD-99-2';
 import { LOD_99_3_Popup, SearchedItem } from '../../LOD-99/sp/LOD-99-3';
 import LOD_05_4 from './LOD-05-4';
 
 /**
- * パレット番号管理画面（SP301）
+ * パレット番号発番画面（SP301）
  *
- * 品目 CD の読取または品目検索で品目を決め、数量・移動先倉庫を入れて確定する。
- * 確定前に品目CD・数量・移動先倉庫を確認し、登録できたら同じ画面を確認表示にする。
- * 確認表示では入力を止め、パレット番号は使えない入力欄に出す。
- * ボタンは品目検索（SP302）と同じものを使う。
- * 読取・品目検索は選択ボタン、確定・印刷は主ボタン、クリアは副ボタン、戻るは戻るボタン。
+ * 画面イメージ：見出しの下に読取と品目検索、その下に移動依頼（入庫）と品目。
+ * 読取は受入登録と同じく、製品か部品かを選んでからスキャンする。部品は複数件の読み取り結果を出す。
+ * 初期表示では担当者以外を空にする。
+ * 読取・品目検索で選んだ品目が、いまの製品／部品と違うときは品目を入れ替え、同じ区分ならプルダウンへ足す。
+ * 発番は画面上の仮データで行い、印刷は発番済みのパレットをまとめて出す。
  */
-interface Sp303State {
-    category?: string;
-    details?: PalletDetailItem[];
-    pallet?: {
-        palletNo?: string;
-        storageLocation?: string;
-        locationNo?: string;
-        remark?: string;
-        memo2?: string;
-        systemRemark?: string;
-        firstArticle?: boolean;
-        quantity?: number;
-        issuedCategory?: string;
-    };
+
+/** 発番対象の品目 */
+interface IssueItem {
+    itemCode: string;
+    itemName: string;
+    itemCategory: string;
+    quantity: number;
+    lotNo: string;
+}
+
+/** 入庫の移動依頼と、その品目 */
+interface InboundRequest {
+    requestNo: string;
+    destWhCd: string;
+    items: IssueItem[];
+}
+
+/** 発番済み一覧の 1 件 */
+interface IssuedRow {
+    id: string;
+    palletNo: string;
+    palletSubNo: string;
+    palletLabel: string;
+    itemCode: string;
+    itemName: string;
+    itemCategory: string;
+    quantity: number;
+    barcode: string;
+    savedAt: string;
 }
 
 /** カード内の縦積み */
@@ -62,15 +77,69 @@ const noteStyle: React.CSSProperties = {
     fontWeight: 400,
 };
 
-/** 確認表示の読み取り専用欄 */
-const issuedBoxStyle: React.CSSProperties = {
-    ...spSquareReadonlyStyle,
-    width: '100%',
-    height: 'auto',
-    minHeight: '25.56px',
-    lineHeight: 1.5,
-    whiteSpace: 'pre-wrap',
+/** 件数の表示（移動依頼（3件）） */
+const countStyle: React.CSSProperties = {
+    color: '#e67e22',
+    fontSize: '12px',
+    fontWeight: 600,
 };
+
+/** 品目区分・数量・移動先倉庫は画面幅の半分にする */
+const halfInputSx = {
+    ...spFormInputSx,
+    input: {
+        ...spFormInputSx.input,
+        width: '46%',
+        maxWidth: '180px',
+    },
+};
+
+/** 画面下の TOP へ戻る */
+const topButtonStyle: React.CSSProperties = {
+    width: '100%',
+    height: '44px',
+    border: '1px solid var(--mui-page-header-color)',
+    borderRadius: '5px',
+    backgroundColor: '#ffffff',
+    color: 'var(--mui-page-header-color)',
+    fontSize: '15px',
+    fontWeight: 600,
+    cursor: 'pointer',
+};
+
+/**
+ * 移動依頼が取れないときの画面確認用。
+ * イメージの入庫依頼 I261001-001 を先頭にする。
+ */
+const SAMPLE_INBOUND_REQUESTS: InboundRequest[] = [
+    {
+        requestNo: 'I261001-001',
+        destWhCd: '',
+        items: [
+            { itemCode: 'MB805S-101-00', itemName: '名札パネル', itemCategory: '3', quantity: 100, lotNo: '' },
+        ],
+    },
+    {
+        requestNo: 'I261001-002',
+        destWhCd: '',
+        items: [
+            { itemCode: 'MB1AMN-113-02', itemName: '名札用紙', itemCategory: '3', quantity: 50, lotNo: '' },
+        ],
+    },
+    {
+        requestNo: 'I261001-003',
+        destWhCd: '',
+        items: [
+            {
+                itemCode: 'NPC760S-P-007-00',
+                itemName: 'インターホン養生カバー',
+                itemCategory: '3',
+                quantity: 20,
+                lotNo: '',
+            },
+        ],
+    },
+];
 
 /** ログインユーザーのニックネーム（担当者）。ユーザーIDは出さない */
 const readOperatorName = (): string => {
@@ -82,246 +151,286 @@ const readOperatorName = (): string => {
     }
 };
 
-/** 数量の表示（3 桁区切り） */
-const formatQuantity = (value: number): string => {
-    if (!Number.isFinite(value) || value <= 0) return '';
-    return value.toLocaleString('ja-JP');
-};
-
-/**
- * この画面を再読込して開いた直後だけ true。
- * 一度使ったら false に戻し、その後の品目検索からの遷移は引き継げるようにする。
- */
-let skipRestoredInput =
-    (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload' &&
-    /#\/(?:SP301|LOD-05-3)(?:[/?#]|$)/.test(window.location.hash);
-
-const consumeSkipRestoredInput = (): boolean => {
-    const skip = skipRestoredInput;
-    skipRestoredInput = false;
-    return skip;
+/** 移動依頼一覧を、依頼番号ごとの品目にまとめる */
+const groupInboundRequests = (rows: MoveTaskRow[]): InboundRequest[] => {
+    const grouped = new Map<string, InboundRequest>();
+    rows.forEach((row) => {
+        if (!row.requestNo) {
+            return;
+        }
+        let request = grouped.get(row.requestNo);
+        if (!request) {
+            request = { requestNo: row.requestNo, destWhCd: row.destWhCd || '', items: [] };
+            grouped.set(row.requestNo, request);
+        }
+        if (!row.itemCode || request.items.some((item) => item.itemCode === row.itemCode)) {
+            return;
+        }
+        request.items.push({
+            itemCode: row.itemCode,
+            itemName: row.itemName,
+            itemCategory: '3',
+            quantity: row.quantity > 0 ? row.quantity : 1,
+            lotNo: '',
+        });
+    });
+    return Array.from(grouped.values());
 };
 
 const LOD_05_3: React.FC = () => {
     const navigate = useNavigate();
-    const location = useLocation();
     const notify = useNotify();
     const { request } = useApiRequest();
-    // 再読込の初回だけ履歴の品目を捨てる。品目検索から戻ったときは引き継ぐ
-    const [keepNavigationState] = useState(() => !consumeSkipRestoredInput());
-    const state = (keepNavigationState ? location.state || {} : {}) as Sp303State;
+    const loadedRef = useRef(false);
 
-    // 品目検索から戻ったときは、最後に追加した品目をこの画面の対象にする
-    const returnedDetail =
-        state.details && state.details.length > 0
-            ? state.details[state.details.length - 1]
-            : undefined;
-
-    const [itemCode, setItemCode] = useState(returnedDetail?.itemCode || '');
-    const [itemName, setItemName] = useState(returnedDetail?.itemName || '');
-    const [itemCategory, setItemCategory] = useState(state.category || '');
-    const [quantity, setQuantity] = useState(
-        state.pallet?.quantity || returnedDetail?.quantity || 0
-    );
-    // 読取・選択で品目が変わったとき、表示専用の入力欄を描き直す
+    // 初期表示は担当者以外を空にする
+    const [pendingItems, setPendingItems] = useState<IssueItem[]>([]);
+    const [selectedCode, setSelectedCode] = useState('');
+    const [inboundRequests, setInboundRequests] = useState<InboundRequest[]>([]);
+    const [selectedRequestNo, setSelectedRequestNo] = useState('');
     const [formKey, setFormKey] = useState(0);
     const [operatorName, setOperatorName] = useState(readOperatorName);
-    // 確定後は同じ画面を確認表示にする
-    const [confirmed, setConfirmed] = useState(false);
     const [printing, setPrinting] = useState(false);
-    const [firstArticle, setFirstArticle] = useState(Boolean(state.pallet?.firstArticle));
-    const [systemRemark, setSystemRemark] = useState(state.pallet?.systemRemark || '');
-    const [warehouseCode, setWarehouseCode] = useState(state.pallet?.storageLocation || '');
-    const [palletNo, setPalletNo] = useState(state.pallet?.palletNo || '');
-    // いま確定した支番。確認画面と印刷はこれだけを対象にする
+    const [firstArticle, setFirstArticle] = useState(false);
+    const [systemRemark, setSystemRemark] = useState('');
+    const [warehouseCode, setWarehouseCode] = useState('');
+    const [palletNo, setPalletNo] = useState('');
     const [palletSubNo, setPalletSubNo] = useState('');
-    // 最初に発番した区分。続けて発番する品目も同じ区分にする
-    const [issuedCategory, setIssuedCategory] = useState(state.pallet?.issuedCategory || '');
-    const [memo1, setMemo1] = useState(state.pallet?.remark || '');
-    const [memo2, setMemo2] = useState(state.pallet?.memo2 || '');
-    const [detail, setDetail] = useState<PalletDetailItem | undefined>(returnedDetail);
+    const [issuedCategory, setIssuedCategory] = useState('');
+    const [memo1, setMemo1] = useState('');
+    const [memo2, setMemo2] = useState('');
+    const [detail, setDetail] = useState<PalletDetailItem | undefined>(undefined);
     const [classificationOptions, setClassificationOptions] = useState<OptionItem[]>([]);
     const [warehouseOptions, setWarehouseOptions] = useState<OptionItem[]>([]);
     const [submitting, setSubmitting] = useState(false);
-    const [scanOpen, setScanOpen] = useState(false);
     const [targetOpen, setTargetOpen] = useState(false);
     const [productScanOpen, setProductScanOpen] = useState(false);
     const [partScanOpen, setPartScanOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
-    /** 閉じたあとも残すのは読み取り文字だけ。写真は残さない */
-    const [scanResult, setScanResult] = useState('');
+    const [issuedRows, setIssuedRows] = useState<IssuedRow[]>([]);
 
-    /** 品目区分の表示名 */
+    const current = pendingItems.find((item) => item.itemCode === selectedCode);
     const categoryLabel =
-        classificationOptions.find((option) => option.key === itemCategory)?.value ||
-        (itemCategory === '1' ? '製品' : itemCategory === '3' ? '部品' : '');
-    const warehouseLabel =
-        warehouseOptions.find((option) => option.key === warehouseCode)?.value || '';
+        classificationOptions.find((option) => option.key === current?.itemCategory)?.value ||
+        (current?.itemCategory === '1' ? '製品' : current?.itemCategory === '3' ? '部品' : '');
+    const product = isProductCategory(current?.itemCategory || '', categoryLabel);
+    const warehouseLabel = warehouseOptions.find((option) => option.key === warehouseCode)?.value || '';
+    const requestChoices = inboundRequests.map((row) => ({ key: row.requestNo, value: row.requestNo }));
+    const itemChoices = pendingItems.map((item) => ({ key: item.itemCode, value: item.itemCode }));
 
-    /** 担当者はログインユーザーのニックネームを表示する */
+    /**
+     * 読取・品目検索で選んだ品目を画面へ出す。
+     * いまの品目と同じ製品、または同じ部品ならプルダウンへ足す。
+     * 区分が違うときは、いまの品目を消して選択後の品目だけにする。
+     */
+    const applyChosenItems = (items: Array<ItemMaster & { prhnmx?: string; quantity?: number }>) => {
+        const incoming = items
+            .filter((item) => item.itemCode)
+            .map((item) => ({
+                itemCode: item.itemCode,
+                itemName: item.itemName,
+                itemCategory: String(item.itemCategory || item.prhnmx || '3'),
+                quantity: item.quantity && item.quantity > 0 ? item.quantity : 1,
+                lotNo: '',
+            }));
+        if (incoming.length === 0) {
+            return;
+        }
+        const incomingCategories = Array.from(new Set(incoming.map((item) => item.itemCategory).filter(Boolean)));
+        setPendingItems((prev) => {
+            const currentCategories = Array.from(new Set(prev.map((item) => item.itemCategory).filter(Boolean)));
+            const sameCategory =
+                prev.length > 0 &&
+                currentCategories.length === 1 &&
+                incomingCategories.length === 1 &&
+                currentCategories[0] === incomingCategories[0];
+            if (!sameCategory) {
+                // 製品と部品が入れ替わったので、選択後の品目だけを残す
+                return incoming;
+            }
+            const next = [...prev];
+            incoming.forEach((item) => {
+                if (next.some((row) => row.itemCode === item.itemCode)) {
+                    return;
+                }
+                next.push(item);
+            });
+            return next;
+        });
+        setSelectedCode((currentCode) => {
+            const currentItem = pendingItems.find((item) => item.itemCode === currentCode);
+            const currentCategories = Array.from(new Set(pendingItems.map((item) => item.itemCategory).filter(Boolean)));
+            const sameCategory =
+                pendingItems.length > 0 &&
+                currentCategories.length === 1 &&
+                incomingCategories.length === 1 &&
+                currentCategories[0] === incomingCategories[0];
+            if (!sameCategory || !currentItem) {
+                return incoming[0].itemCode;
+            }
+            return currentCode;
+        });
+        const currentCategories = Array.from(new Set(pendingItems.map((item) => item.itemCategory).filter(Boolean)));
+        const sameCategory =
+            pendingItems.length > 0 &&
+            currentCategories.length === 1 &&
+            incomingCategories.length === 1 &&
+            currentCategories[0] === incomingCategories[0];
+        if (!sameCategory) {
+            // 区分が変わったので、前の品目に付いていた初物フラグも外す
+            setFirstArticle(false);
+        }
+        setFormKey((key) => key + 1);
+        setSearchOpen(false);
+        setProductScanOpen(false);
+        setPartScanOpen(false);
+        setTargetOpen(false);
+    };
+
+    /** 移動依頼を選んだとき、その品目と移動先倉庫を画面へ出す */
+    const applyRequest = (inbound: InboundRequest) => {
+        setSelectedRequestNo(inbound.requestNo);
+        setPendingItems(inbound.items);
+        setSelectedCode(inbound.items[0]?.itemCode || '');
+        if (inbound.destWhCd) {
+            setWarehouseCode(inbound.destWhCd);
+        }
+        const first = inbound.items[0];
+        setDetail(
+            first
+                ? createDetailFromItem({
+                      itemCode: first.itemCode,
+                      itemName: first.itemName,
+                      itemCategory: first.itemCategory,
+                  })
+                : undefined
+        );
+        setFormKey((key) => key + 1);
+    };
+
+    /** いま表示している品目の数量・ロットを更新する */
+    const updateCurrent = (patch: Partial<IssueItem>) => {
+        if (!selectedCode) {
+            return;
+        }
+        setPendingItems((prev) =>
+            prev.map((item) => (item.itemCode === selectedCode ? { ...item, ...patch } : item))
+        );
+    };
+
+    /** 担当者・倉庫・入庫の移動依頼を取得する。依頼が無いときは画面イメージの仮データを出す */
     useEffect(() => {
-        const loadOperator = async () => {
+        if (loadedRef.current) {
+            return;
+        }
+        loadedRef.current = true;
+        const loadOptions = async () => {
             try {
-                const result = await request('get', 'api/auth/userInfo', {}, {}, false, false);
-                const nickName = result?.data?.nickName || result?.data?.nick_name || '';
-                if (!nickName) return;
-                setOperatorName(nickName);
+                const [classification, warehouses, userInfo, moveRows] = await Promise.all([
+                    request('post', 'api/common/options', { cmdOptionName: 'bss_classification' }, {}, false, false),
+                    request('get', 'api/common/wh/options', {}, {}, false, false),
+                    request('get', 'api/auth/userInfo', {}, {}, false, false),
+                    loadMoveTaskRows(request, 'inbound').catch(() => [] as MoveTaskRow[]),
+                ]);
+                const classificationRows: OptionItem[] = classification?.data || [];
+                const warehouseRows: OptionItem[] = warehouses?.data || [];
+                setClassificationOptions(classificationRows);
+                setWarehouseOptions(warehouseRows);
+                const nickName = userInfo?.data?.nickName || userInfo?.data?.nick_name || '';
+                if (nickName) {
+                    setOperatorName(nickName);
+                }
+                const external = warehouseRows.find((option) => String(option.value).includes('外部'));
+                const fallbackDest = external?.key || warehouseRows[0]?.key || '';
+                const grouped = groupInboundRequests(moveRows);
+                const requests =
+                    grouped.length > 0
+                        ? grouped
+                        : SAMPLE_INBOUND_REQUESTS.map((row) => ({
+                              ...row,
+                              destWhCd: row.destWhCd || fallbackDest,
+                          }));
+                // 移動依頼の明細には区分が無いので、品目マスタから製品か部品かを取る
+                const codes = Array.from(new Set(requests.flatMap((row) => row.items.map((item) => item.itemCode))));
+                const categoryByCode = new Map<string, string>();
+                await Promise.all(
+                    codes.map(async (itemCode) => {
+                        try {
+                            const result = await request(
+                                'get',
+                                'api/item/list',
+                                { itemCode },
+                                { current: 1, pageSize: 5 },
+                                false,
+                                false
+                            );
+                            const rows: Array<ItemMaster & { prhnmx?: string }> = result?.rows || [];
+                            const matched = rows.find((row) => row.itemCode === itemCode) || rows[0];
+                            const category = String(matched?.itemCategory || matched?.prhnmx || '');
+                            if (category) {
+                                categoryByCode.set(itemCode, category);
+                            }
+                        } catch (error) {
+                            console.error(error);
+                        }
+                    })
+                );
+                requests.forEach((row) => {
+                    row.items.forEach((item) => {
+                        item.itemCategory = categoryByCode.get(item.itemCode) || item.itemCategory;
+                    });
+                });
+                // 依頼の選択肢だけ用意し、初期表示では選ばない
+                setInboundRequests(requests);
                 setFormKey((key) => key + 1);
             } catch (error) {
                 console.error(error);
             }
         };
-        loadOperator();
-    }, []);
+        void loadOptions();
+    }, [request]);
 
-    /** 区分の名称と移動先倉庫の一覧を取得する */
-    useEffect(() => {
-        const loadOptions = async () => {
-            try {
-                const [classification, warehouses] = await Promise.all([
-                    request('post', 'api/common/options', { cmdOptionName: 'bss_classification' }, {}, false, false),
-                    request('get', 'api/common/wh/options', {}, {}, false, false),
-                ]);
-                setClassificationOptions(classification?.data || []);
-                setWarehouseOptions(warehouses?.data || []);
-            } catch (error) {
-                console.error(error);
-            }
-        };
-        loadOptions();
-    }, []);
-
-    /** 品目マスタの 1 件を画面へ反映する（区分は prhnmx。1:製品 / 3:部品） */
-    const applyItem = (item: ItemMaster & { prhnmx?: string }, nextQuantity?: number) => {
-        const next = createDetailFromItem(item);
-        const resolved =
-            nextQuantity && nextQuantity > 0 ? nextQuantity : quantity > 0 ? quantity : next.quantity;
-        next.quantity = resolved;
-        const category = item.itemCategory || item.prhnmx || '';
-        // 続けて発番中は、最初の区分と違う品目は載せない
-        if (palletNo && issuedCategory && category && String(category) !== issuedCategory) {
-            notify('同じ区分の品目だけ追加できます', { type: 'warning' });
+    /** 発番済みのパレットをまとめて印刷する。番号は画面上の仮データだけを使う */
+    const handlePrint = () => {
+        if (printing) {
             return;
         }
-        setDetail(next);
-        setItemCode(next.itemCode);
-        setItemName(next.itemName);
-        setQuantity(resolved);
-        if (category) {
-            setItemCategory(String(category));
-        }
-        setFormKey((key) => key + 1);
-    };
-
-    /** 品目 CD で品目を読む。納品書の読み取り結果を渡したときも同じ */
-    const lookupItem = async (codeValue?: string) => {
-        const code = (codeValue ?? itemCode).trim();
-        if (!code) {
-            notify('品目CDを入力してください', { type: 'warning' });
+        if (issuedRows.length === 0) {
+            notify('先に発番してください', { type: 'warning' });
             return;
         }
-        if (codeValue !== undefined) {
-            setItemCode(code);
-            setFormKey((key) => key + 1);
-        }
-        try {
-            const result = await request(
-                'get',
-                'api/item/list',
-                { itemCode: code },
-                { current: 1, pageSize: 20 },
-                false,
-                false
-            );
-            const rows: ItemMaster[] = result?.rows || [];
-            const matched = rows.find((row) => row.itemCode === code) || rows[0];
-            if (!matched) {
-                setItemName('');
-                setDetail(undefined);
-                notify('品目が見つかりません。品目CDを確認してください', { type: 'warning' });
-                return;
-            }
-            applyItem(matched);
-        } catch (error) {
-            console.error(error);
-        }
-    };
-
-    /** 品目検索 popup を開く */
-    const handleSearchItem = () => {
-        setSearchOpen(true);
-    };
-
-    /**
-     * 入力を空にする。再読込と同じく品目・数量・倉庫・備考を消し、担当者だけ残す。
-     * 履歴の入力内容も消すので、このあと再読込しても復元されない。品目検索には戻さない。
-     */
-    const clearEntry = () => {
-        setConfirmed(false);
-        setItemCode('');
-        setItemName('');
-        setItemCategory('');
-        setQuantity(0);
-        setDetail(undefined);
-        setFirstArticle(false);
-        setSystemRemark('');
-        setWarehouseCode('');
-        setPalletNo('');
-        setPalletSubNo('');
-        setIssuedCategory('');
-        setMemo1('');
-        setMemo2('');
-        setFormKey((key) => key + 1);
-        navigate('/LOD-05-3', { replace: true, state: null });
-    };
-
-    /** 確認表示の印刷（番号表の印刷。在庫と在庫履歴は登録しない） */
-    const handlePrint = async () => {
-        if (printing || !palletNo || !detail) return;
         setPrinting(true);
         try {
-            // 印刷済みにする。在庫情報詳細と在庫履歴は登録しない
-            // 印刷済みにするのは、いま画面に出ている支番だけ
-            const marked = await request(
-                'put',
-                `api/pallet/${palletNo}/printed`,
-                {},
-                { palletSubNo: formatPalletSubNo(palletSubNo) },
-                false,
-                false
-            );
-            if (marked?.code !== 200) {
-                notify(marked?.message || 'notify.pallet.print_flag_failed', { type: 'error' });
-                return;
-            }
-            if (!detail.barcode) {
-                notify('バーコードが取得できません', { type: 'warning' });
-                return;
-            }
-            const count = printPalletLabels([
-                {
-                    palletNo,
-                    category: itemCategory,
+            const count = printPalletLabels(
+                issuedRows.map((row) => ({
+                    palletNo: row.palletNo,
+                    category: row.itemCategory,
                     storageLocation: warehouseCode,
                     storageLocationName: warehouseLabel,
                     details: [{
-                        ...detail,
-                        quantity,
+                        ...createDetailFromItem({
+                            itemCode: row.itemCode,
+                            itemName: row.itemName,
+                            itemCategory: row.itemCategory,
+                        }),
+                        itemCode: row.itemCode,
+                        itemName: row.itemName,
+                        quantity: row.quantity,
                         remark: systemRemark,
                         sysMemo: systemRemark,
                         memo1,
                         memo2,
                         firstOfSeasonFlg: firstArticle ? '1' : '0',
-                        palletSubNo: formatPalletSubNo(palletSubNo || detail.palletSubNo),
-                        barcode: detail.barcode,
+                        palletSubNo: formatPalletSubNo(row.palletSubNo),
+                        barcode: row.barcode,
                     }],
-                },
-            ]);
+                }))
+            );
             if (count === 0) {
                 notify('notify.pallet.print_start_failed', { type: 'warning' });
                 return;
             }
-            notify('notify.pallet.print_one_sheet', { type: 'success' });
+            notify('notify.pallet.print_sheet_count', { type: 'success', messageArgs: { count } });
         } catch (error) {
             console.error(error);
         } finally {
@@ -329,13 +438,13 @@ const LOD_05_3: React.FC = () => {
         }
     };
 
-    /** 確定：必須項目を確認してからパレット番号を採番し、確認表示へ切り替える */
-    const handleConfirm = async () => {
-        if (!itemCode.trim() || !detail || detail.itemCode !== itemCode.trim()) {
+    /** 発番：必須項目を確認してから、画面上でパレット番号を採番する */
+    const handleConfirm = () => {
+        if (!current?.itemCode) {
             notify('品目CDを入力してください', { type: 'warning' });
             return;
         }
-        if (!Number.isFinite(quantity) || quantity <= 0) {
+        if (!Number.isFinite(current.quantity) || current.quantity <= 0) {
             notify('数量を入力してください', { type: 'warning' });
             return;
         }
@@ -343,313 +452,115 @@ const LOD_05_3: React.FC = () => {
             notify('移動先倉庫を選択してください', { type: 'warning' });
             return;
         }
-        if (!itemCategory) {
+        if (!current.itemCategory) {
             notify('品目区分が取得できません', { type: 'warning' });
             return;
         }
-        // 続けて発番するときは、最初の区分と違う品目は同じパレットに載せない
-        if (palletNo && issuedCategory && itemCategory !== issuedCategory) {
-            notify('同じ区分の品目だけ追加できます', { type: 'warning' });
-            return;
-        }
 
-        const line: PalletDetailItem = {
-            ...detail,
-            itemCode: itemCode.trim(),
-            itemName,
-            quantity,
-            palletStatus: 'create',
-            remark: '',
-        };
-
-        setSubmitting(true);
-        try {
-            // すでにパレット番号があるときは採番せず、次の支番だけ追加する
-            if (palletNo) {
-                const appended = await request(
-                    'post',
-                    `api/pallet/${encodeURIComponent(palletNo)}/detail`,
-                    {
-                        details: [
-                            {
-                                itemCode: line.itemCode,
-                                itemName: line.itemName,
-                                storageQty: line.quantity,
-                                palletStatus: 'create',
-                                firstOfSeasonFlg: firstArticle ? '1' : '0',
-                                sysMemo: systemRemark || null,
-                                memo1: memo1 || null,
-                                memo2: memo2 || null,
-                            },
-                        ],
-                    },
-                    {},
-                    // 確定中は画面を覆い、ほかの操作を受け付けない
-                    true,
-                    false
-                );
-                if (appended?.code !== 200) {
-                    notify(appended?.message || 'notify.pallet.issue_failed', { type: 'error' });
-                    return;
-                }
-                const subNo = String(appended?.palletSubNo || '');
-                setPalletSubNo(subNo);
-                setDetail({
-                    ...line,
-                    palletSubNo: subNo,
-                    barcode: String(appended?.barcode || ''),
-                    firstOfSeasonFlg: firstArticle ? '1' : '0',
-                    sysMemo: systemRemark,
-                    memo1,
-                    memo2,
-                });
-                setConfirmed(true);
-                notify('notify.pallet.issued', {
-                    type: 'success',
-                    messageArgs: { palletNo: formatIssuedPalletNo(palletNo, subNo) },
-                });
-                return;
-            }
-
-            const result = await request(
-                'post',
-                'api/pallet',
-                {
-                    classification: itemCategory,
-                    whCd: warehouseCode,
-                    // ロケ番は発番画面に無いので送らない。担当者はサーバがログインユーザーを入れる
-                    // 初物フラグと備考は支番の明細へ保存する
-                    details: [
-                        {
-                            itemCode: line.itemCode,
-                            itemName: line.itemName,
-                            storageQty: line.quantity,
-                            palletStatus: 'create',
-                            firstOfSeasonFlg: firstArticle ? '1' : '0',
-                            sysMemo: systemRemark || null,
-                            memo1: memo1 || null,
-                            memo2: memo2 || null,
-                        },
-                    ],
-                },
-                {},
-                // 確定中は画面を覆い、ほかの操作を受け付けない
-                true,
-                false
-            );
-            if (result?.code !== 200) {
-                notify(result?.message || 'notify.pallet.issue_failed', { type: 'error' });
-                return;
-            }
-            const issued = String(result?.palletNo || result?.data || '');
-            const subNo = String(result?.palletSubNo || '01');
-            setPalletNo(issued);
-            setPalletSubNo(subNo);
-            setIssuedCategory(itemCategory);
-            setDetail({
-                ...line,
+        // 画面確認用の仮番号。日付と、この画面で発番した件数から作る
+        const now = new Date();
+        const pad = (value: number) => String(value).padStart(2, '0');
+        const issued = `B${String(now.getFullYear()).slice(2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+        const subNo = String(issuedRows.length + 1).padStart(2, '0');
+        const barcode = `${issued.replace(/\D/g, '')}${subNo}`.padEnd(13, '0').slice(0, 13);
+        const palletLabel = formatIssuedPalletNo(issued, subNo);
+        setPalletNo(issued);
+        setPalletSubNo(subNo);
+        setIssuedCategory(current.itemCategory);
+        setIssuedRows((prev) => [
+            ...prev,
+            {
+                id: `${issued}-${subNo}-${Date.now()}`,
+                palletNo: issued,
                 palletSubNo: subNo,
-                barcode: String(result?.barcode || ''),
-                firstOfSeasonFlg: firstArticle ? '1' : '0',
-                sysMemo: systemRemark,
-                memo1,
-                memo2,
-            });
-            setConfirmed(true);
-            notify('notify.pallet.issued', {
-                type: 'success',
-                messageArgs: { palletNo: formatIssuedPalletNo(issued, subNo) },
-            });
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setSubmitting(false);
-        }
+                palletLabel,
+                itemCode: current.itemCode,
+                itemName: current.itemName,
+                itemCategory: current.itemCategory,
+                quantity: current.quantity,
+                barcode,
+                savedAt: nowText(),
+            },
+        ]);
+        notify('notify.pallet.issued', {
+            type: 'success',
+            messageArgs: { palletNo: palletLabel },
+        });
     };
-
-    /** 同じパレット番号のまま、次の支番を発番する入力に戻る */
-    const handleContinue = () => {
-        setConfirmed(false);
-        setItemCode('');
-        setItemName('');
-        setQuantity(0);
-        setDetail(undefined);
-        setPalletSubNo('');
-        // 移動先倉庫と区分はそのまま。初物フラグと備考は入れ直す
-        if (issuedCategory) {
-            setItemCategory(issuedCategory);
-        }
-        setFirstArticle(false);
-        setSystemRemark('');
-        setMemo1('');
-        setMemo2('');
-        setFormKey((key) => key + 1);
-    };
-
-    const issuedLabel = palletNo ? formatIssuedPalletNo(palletNo, palletSubNo || '01') : '';
 
     return (
         <Box sx={spSx.page}>
             <Box sx={spSx.titleBar}>
-                <label style={spSx.title}>{scanOpen ? '部品納品書スキャン' : 'パレット番号管理'}</label>
+                <label style={spSx.title}>パレット番号発番</label>
             </Box>
-            {confirmed && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <div style={spSx.field}>
-                        <span style={spSx.fieldLabel}>品目CD</span>
-                        <div style={issuedBoxStyle}>{itemCode}</div>
-                    </div>
-                    <div style={spSx.field}>
-                        <span style={spSx.fieldLabel}>品目名</span>
-                        <div style={issuedBoxStyle}>{itemName}</div>
-                    </div>
-                    <div style={spSx.field}>
-                        <span style={spSx.fieldLabel}>品目区分</span>
-                        <div style={{ ...issuedBoxStyle, width: '46%' }}>{categoryLabel}</div>
-                    </div>
-                    <div style={spSx.field}>
-                        <span style={spSx.fieldLabel}>数量</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <div style={{ ...issuedBoxStyle, width: '58%', textAlign: 'right' }}>
-                                {formatQuantity(quantity)}
-                            </div>
-                            <span style={{ color: '#212121', fontSize: '14px' }}>個</span>
-                        </div>
-                    </div>
-                    <div style={spSx.field}>
-                        <span style={spSx.fieldLabel}>担当者</span>
-                        <div style={{ ...issuedBoxStyle, width: '46%' }}>{operatorName}</div>
-                    </div>
-                    <div>
-                        <div style={spSx.fieldLabel}>
-                            初物フラグ
-                            <span style={noteStyle}>※この日以降の入庫は新仕様</span>
-                        </div>
-                        <label style={{ display: 'inline-flex', marginLeft: '12px', marginTop: '4px' }}>
-                            <input type="checkbox" checked={firstArticle} disabled />
-                        </label>
-                    </div>
-                    <div style={spSx.field}>
-                        <div style={spSx.fieldLabel}>
-                            システム備考
-                            <span style={noteStyle}>※初物フラグとこの備考でランチェンの管理も見える化</span>
-                        </div>
-                        <div style={{ ...issuedBoxStyle, minHeight: '72px' }}>{systemRemark}</div>
-                    </div>
-                    <div style={spSx.field}>
-                        <span style={spSx.fieldLabel}>移動先倉庫</span>
-                        <div style={issuedBoxStyle}>{warehouseLabel}</div>
-                    </div>
-                    <div style={spSx.field}>
-                        <div style={spSx.fieldLabel}>
-                            パレット番号
-                            <span style={{ ...noteStyle, color: '#e00000', fontWeight: 700 }}>※自動採番</span>
-                        </div>
-                        <input style={issuedBoxStyle} value={issuedLabel} disabled readOnly />
-                    </div>
-                    <div style={spSx.field}>
-                        <span style={spSx.fieldLabel}>バーコード</span>
-                        <input style={issuedBoxStyle} value={detail?.barcode || ''} disabled readOnly />
-                    </div>
-                    <div style={spSx.field}>
-                        <span style={spSx.fieldLabel}>備考1</span>
-                        <div style={{ ...issuedBoxStyle, minHeight: '72px' }}>{memo1}</div>
-                    </div>
-                    <div style={spSx.field}>
-                        <span style={spSx.fieldLabel}>備考2</span>
-                        <div style={{ ...issuedBoxStyle, minHeight: '72px' }}>{memo2}</div>
-                    </div>
-                    <Box sx={{ ...spSx.bottomActionBar, justifyContent: 'space-between' }}>
-                        <Box component="button" type="button" sx={spSx.backButton} onClick={clearEntry}>
-                            戻る
-                        </Box>
-                        <button
-                            type="button"
-                            style={spSx.secondaryButton}
-                            onClick={handleContinue}
-                        >
-                            続けて発番
-                        </button>
-                        <button
-                            type="button"
-                            style={{
-                                ...spSx.primaryButton,
-                                opacity: printing ? 0.6 : 1,
-                                cursor: printing ? 'not-allowed' : 'pointer',
-                            }}
-                            disabled={printing}
-                            onClick={handlePrint}
-                        >
-                            {printing ? '印刷中…' : '印刷'}
-                        </button>
-                    </Box>
-                </Box>
-            )}
-
-            {!confirmed && scanOpen && (
-                <DeliveryNoteScan
-                    result={scanResult}
-                    onResultChange={setScanResult}
-                    onClose={() => setScanOpen(false)}
-                    onAdd={(code) => {
-                        setScanOpen(false);
-                        lookupItem(code);
-                    }}
-                />
-            )}
-
-            {!confirmed && !scanOpen && (
             <Box sx={spSx.card}>
                 <SimpleForm
-                    key={`${formKey}-${categoryLabel}`}
+                    key={`${formKey}-${selectedCode}-${categoryLabel}`}
                     sx={{ width: '100%', padding: '0', paddingBottom: '0 !important' }}
                     toolbar={false}
                     onSubmit={handleConfirm}
                     defaultValues={{
-                        itemCode,
-                        itemName,
+                        requestNo: selectedRequestNo,
+                        itemCode: selectedCode,
+                        itemName: current?.itemName || '',
                         categoryLabel,
+                        quantity: current ? current.quantity : '',
+                        lotNo: current?.lotNo || '',
                         operatorName,
-                        // 初物フラグなど他項目の変更でフォームが初期値に戻る。
-                        // 数量を入れておかないと、±で変えた数が元の値に戻る。
-                        quantity,
-                        firstArticle,
                         systemRemark,
                         warehouseCode,
-                        palletNo,
                         memo1,
                         memo2,
                     }}
                 >
                     <div style={formColumn}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', width: '100%' }}>
+                            <button type="button" style={spSx.primaryButton} onClick={() => setTargetOpen(true)}>
+                                読取
+                            </button>
+                            <button type="button" style={spSx.primaryButton} onClick={() => setSearchOpen(true)}>
+                                品目検索
+                            </button>
+                        </div>
                         <div style={spSx.field}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%', flexWrap: 'wrap' }}>
-                                <span style={spSx.fieldLabel}>品目CD</span>
-                                <button
-                                    type="button"
-                                    style={spSx.primaryButton}
-                                    onClick={() => setTargetOpen(true)}
-                                >
-                                    読取
-                                </button>
-                                <button
-                                    type="button"
-                                    style={spSx.primaryButton}
-                                    onClick={() => setScanOpen(true)}
-                                >
-                                    納品書
-                                </button>
-                                <button type="button" style={spSx.primaryButton} onClick={handleSearchItem}>
-                                    品目検索
-                                </button>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                                <span style={spSx.fieldLabel}>移動依頼（入庫）</span>
+                                <span style={countStyle}>{`移動依頼（${inboundRequests.length}件）`}</span>
                             </div>
                             <FormInput
-                                type={'text'}
+                                type={'select'}
+                                source="requestNo"
+                                label={false}
+                                structure="top-bottom"
+                                sx={spFormInputSx}
+                                choices={requestChoices}
+                                onChange={(value) => {
+                                    const next = normalizeChoiceValue(value);
+                                    if (!next || next === selectedRequestNo) {
+                                        return;
+                                    }
+                                    const inbound = inboundRequests.find((row) => row.requestNo === next);
+                                    if (inbound) {
+                                        applyRequest(inbound);
+                                    }
+                                }}
+                            />
+                        </div>
+                        <div style={spSx.field}>
+                            <span style={spSx.fieldLabel}>品目CD</span>
+                            <FormInput
+                                type={'select'}
                                 source="itemCode"
                                 label={false}
                                 structure="top-bottom"
                                 sx={spFormInputSx}
-                                onChange={(value) => setItemCode(value ?? '')}
+                                choices={itemChoices}
+                                onChange={(value) => {
+                                    const next = normalizeChoiceValue(value);
+                                    if (next && next !== selectedCode) {
+                                        setSelectedCode(next);
+                                    }
+                                }}
                             />
                         </div>
                         <FormInput
@@ -665,72 +576,74 @@ const LOD_05_3: React.FC = () => {
                             source="categoryLabel"
                             label="品目区分"
                             structure="top-bottom"
-                            sx={spFormInputSx}
+                            sx={halfInputSx}
                             disabled
                         />
                         <div style={spSx.field}>
                             <span style={spSx.fieldLabel}>数量</span>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <SpQuantityInput value={quantity} onChange={setQuantity} min={0} />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+                                <div style={{ width: '46%', maxWidth: '180px' }}>
+                                    <FormInput
+                                        type={'number'}
+                                        source="quantity"
+                                        label={false}
+                                        structure="top-bottom"
+                                        sx={spFormInputSx}
+                                        onChange={(value) => {
+                                            const next = Math.max(0, Math.floor(Number(value) || 0));
+                                            updateCurrent({ quantity: next });
+                                        }}
+                                    />
+                                </div>
                                 <span style={{ color: '#212121', fontSize: '14px' }}>個</span>
                             </div>
                         </div>
                         <FormInput
                             type={'text'}
-                            source="operatorName"
-                            label="担当者"
+                            source="lotNo"
+                            label="ロット番号"
                             structure="top-bottom"
                             sx={spFormInputSx}
-                            disabled
+                            disabled={!product}
+                            onChange={(value) => updateCurrent({ lotNo: value ?? '' })}
                         />
+                        <div style={spSx.field}>
+                            <span style={spSx.fieldLabel}>担当者</span>
+                            <input
+                                style={{ ...spSquareInputStyle, marginLeft: '12px', width: 'calc(100% - 12px)' }}
+                                value={operatorName}
+                                readOnly
+                            />
+                        </div>
                         <div>
-                            <div style={spSx.fieldLabel}>
-                                初物フラグ
-                                <span style={noteStyle}>※この日以降の入庫は新仕様</span>
-                            </div>
-                            <label style={{ display: 'inline-flex', marginLeft: '12px', marginTop: '4px' }}>
+                            <div style={spSx.fieldLabel}>初物フラグ</div>
+                            <label style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '12px', marginTop: '4px', gap: '8px' }}>
                                 <input
                                     type="checkbox"
                                     checked={firstArticle}
                                     onChange={(event) => setFirstArticle(event.target.checked)}
                                 />
+                                <span style={noteStyle}>※この日以降の入庫は新仕様</span>
                             </label>
                         </div>
-                        <div>
-                            <div style={spSx.fieldLabel}>
-                                システム備考
-                                <span style={noteStyle}>※初物フラグとこの備考でランチェンの管理も見える化</span>
-                            </div>
-                            <FormInput
-                                type={'text'}
-                                source="systemRemark"
-                                label={false}
-                                structure="top-bottom"
-                                sx={spFormInputSx}
-                                multiline
-                                inputHeight={80}
-                                placeholder="「旧仕様／使用禁止」などの情報を記載)"
-                                onChange={(value) => setSystemRemark(value ?? '')}
-                            />
-                        </div>
+                        <FormInput
+                            type={'text'}
+                            source="systemRemark"
+                            label="システム備考"
+                            structure="top-bottom"
+                            sx={spFormInputSx}
+                            multiline
+                            inputHeight={80}
+                            onChange={(value) => setSystemRemark(value ?? '')}
+                        />
                         <FormInput
                             type={'select'}
                             source="warehouseCode"
                             label="移動先倉庫"
                             structure="top-bottom"
-                            sx={spFormInputSx}
+                            sx={halfInputSx}
                             choices={warehouseOptions}
-                            disabled={Boolean(palletNo)}
                             onChange={(value) => setWarehouseCode(normalizeChoiceValue(value))}
-                        />
-                        <FormInput
-                            type={'text'}
-                            source="palletNo"
-                            label="パレット番号"
-                            structure="top-bottom"
-                            sx={spFormInputSx}
-                            disabled
-                            placeholder="自動採番"
                         />
                         <FormInput
                             type={'text'}
@@ -752,32 +665,69 @@ const LOD_05_3: React.FC = () => {
                             inputHeight={80}
                             onChange={(value) => setMemo2(value ?? '')}
                         />
-                        <div style={{ ...spSx.buttonBar, justifyContent: 'flex-start' }}>
-                            <button
-                                type="button"
-                                style={{
-                                    ...spSx.primaryButton,
-                                    opacity: submitting ? 0.6 : 1,
-                                    cursor: submitting ? 'not-allowed' : 'pointer',
-                                }}
-                                disabled={submitting}
-                                onClick={handleConfirm}
-                            >
-                                確定
-                            </button>
-                            <button
-                                type="button"
-                                style={spSx.secondaryButton}
-                                disabled={submitting}
-                                onClick={clearEntry}
-                            >
-                                クリア
-                            </button>
-                        </div>
                     </div>
                 </SimpleForm>
             </Box>
+            {issuedRows.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                    <div style={{ ...spSx.sectionTitle, color: '#2e7d32' }}>
+                        {`発番済みのパレット（${issuedRows.length}件）`}
+                    </div>
+                    {issuedRows.map((row) => (
+                        <div key={row.id} style={spSx.itemCard}>
+                            <div style={spSx.itemHeader}>
+                                <span
+                                    style={{
+                                        ...spSx.smallButton,
+                                        marginLeft: 0,
+                                        backgroundColor: '#e8f5e9',
+                                        color: '#2e7d32',
+                                        cursor: 'default',
+                                    }}
+                                >
+                                    発番済
+                                </span>
+                                <span style={spSx.itemTitle}>{row.palletLabel}</span>
+                            </div>
+                            <div style={spSx.fieldValue}>
+                                {`${row.itemCode} / ${row.itemName}　${row.quantity.toLocaleString('ja-JP')}個`}
+                            </div>
+                            <div style={{ color: '#5f5f5f', fontSize: '12px' }}>{`保存：${row.savedAt}`}</div>
+                        </div>
+                    ))}
+                </div>
             )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', width: '100%' }}>
+                    <button
+                        type="button"
+                        style={{
+                            ...spSx.primaryButton,
+                            opacity: submitting ? 0.6 : 1,
+                            cursor: submitting ? 'not-allowed' : 'pointer',
+                        }}
+                        disabled={submitting}
+                        onClick={handleConfirm}
+                    >
+                        発番
+                    </button>
+                    <button
+                        type="button"
+                        style={{
+                            ...spSx.primaryButton,
+                            opacity: printing ? 0.6 : 1,
+                            cursor: printing ? 'not-allowed' : 'pointer',
+                        }}
+                        disabled={printing}
+                        onClick={handlePrint}
+                    >
+                        {printing ? '印刷中…' : '印刷'}
+                    </button>
+                </div>
+                <button type="button" style={topButtonStyle} onClick={() => navigate('/Top')}>
+                    TOPへ戻る
+                </button>
+            </div>
             <LOD_05_4
                 open={targetOpen}
                 onClose={() => setTargetOpen(false)}
@@ -793,29 +743,20 @@ const LOD_05_3: React.FC = () => {
             <LOD_99_2
                 open={productScanOpen}
                 onClose={() => setProductScanOpen(false)}
-                onAdd={(item: ScannedItem) => {
-                    setProductScanOpen(false);
-                    void lookupItem(item.itemCode);
-                }}
+                onAdd={(item: ScannedItem) => applyChosenItems([item])}
             />
             <LOD_99_1
                 open={partScanOpen}
+                multiple
+                actionLabel="品目コードを読み取る"
                 onClose={() => setPartScanOpen(false)}
-                onAdd={(item: ScannedItem) => {
-                    setPartScanOpen(false);
-                    void lookupItem(item.itemCode);
-                }}
+                onAdd={(item: ScannedItem) => applyChosenItems([item])}
+                onAddItems={applyChosenItems}
             />
             <LOD_99_3_Popup
                 open={searchOpen}
                 onClose={() => setSearchOpen(false)}
-                onAdd={(items: SearchedItem[]) => {
-                    setSearchOpen(false);
-                    const item = items[items.length - 1];
-                    if (item) {
-                        applyItem(item);
-                    }
-                }}
+                onAdd={(items: SearchedItem[]) => applyChosenItems(items)}
             />
         </Box>
     );

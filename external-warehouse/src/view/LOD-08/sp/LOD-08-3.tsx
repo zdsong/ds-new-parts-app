@@ -16,6 +16,16 @@ import LOD_08_4 from './LOD-08-4';
  * 画面イメージ：WF LOD_倉庫内移動 の移動登録。
  * 移動種別を選び、移動先ロケまたは統合先パレットを読み取って確定する。
  */
+
+/** 読取ボタン。文言が長いので、外部ロケ入庫と同じ幅にする */
+const scanButtonStyle: React.CSSProperties = {
+    ...spSx.primaryButton,
+    width: 'auto',
+    minWidth: '240px',
+    padding: '0 18px',
+    borderRadius: '8px',
+    alignSelf: 'flex-start',
+};
 const LOD_08_3: React.FC = () => {
     const notify = useNotify();
     const navigate = useNavigate();
@@ -125,10 +135,9 @@ const LOD_08_3: React.FC = () => {
             </Box>
             <div style={spSx.sectionTitle}>■移動情報</div>
             <Box sx={spSx.card}>
-                <div style={{ fontSize: '13px' }}>移動先を選択して読み取る</div>
                 <button
                     type="button"
-                    style={spSx.primaryButton}
+                    style={scanButtonStyle}
                     onClick={() => {
                         if (moveType === 'pallet') {
                             setPalletScanOpen(true);
@@ -137,7 +146,7 @@ const LOD_08_3: React.FC = () => {
                         setLocationScanOpen(true);
                     }}
                 >
-                    読取
+                    移動先を選択して読み取る
                 </button>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>移動先ロケ番号</span>

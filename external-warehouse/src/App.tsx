@@ -70,9 +70,6 @@ import PCD_03_3 from './view/PCD-03/pc/PCD-03-3';
 import PCD_04_1 from './view/PCD-04/pc/PCD-04-1';
 import PCD_04_5 from './view/PCD-04/pc/PCD-04-5';
 import PCD_04_4 from './view/PCD-04/pc/PCD-04-4';
-import P501 from './view/P501';
-import P502 from './view/P502';
-import P503 from './view/P503';
 import LOD_99_3 from './view/LOD-99/sp/LOD-99-3';
 import LOD_05_3 from './view/LOD-05/sp/LOD-05-3';
 import LOD_05_1 from './view/LOD-05/sp/LOD-05-1';
@@ -89,6 +86,7 @@ import P606 from './view/P606';
 import PcMenuPage from './view/common/pc/menuPage';
 import SpMenuPage from './view/common/sp/menuPage';
 import PcReceivingHistoryList from './view/LOD-04/pc/LOD-04-1';
+import PcReceivingAllocateConfirm from './view/LOD-04/pc/LOD-04-1-5';
 import SpReceivingHistoryList from './view/LOD-04/sp/LOD-04-1';
 import LOD_04_3 from './view/LOD-04/sp/LOD-04-3';
 import PcReceivingHistoryDetail from './view/LOD-04/pc/LOD-04-5';
@@ -333,8 +331,10 @@ const App = () => {
               <Route path="/LOD-05-5" element={<PalletDetailRoute />} />
 
               {/* ロケ入庫登録：パレット番号と入庫ロケを読み取って確定する */}
+              <Route path="/LOD-06-1" element={<LOD_06_1 />} />
               <Route path="/SP401" element={<LOD_06_1 />} />
-              {/* ロケ番出庫登録：当日出庫をロケ順に表示し、パレット番号を照合して確定する */}
+              {/* 外部ロケ出庫：パレット番号を読み取り、出庫数量を入れて確定する */}
+              <Route path="/LOD-07-1" element={<LOD_07_1 />} />
               <Route path="/SP501" element={<LOD_07_1 />} />
               {/* 倉庫内移動：パレット番号と先ロケを読み取って確定する */}
               <Route path="/SP701" element={<LOD_08_1 />} />
@@ -361,17 +361,12 @@ const App = () => {
 
               {/* 受入管理：履歴一覧・登録・詳細／編集。popup は画面から開く */}
               <Route path="/LOD-04-1" element={<ReceivingHistoryListRoute />} />
+              <Route path="/LOD-04-1-5" element={<PcReceivingAllocateConfirm />} />
               <Route path="/LOD-04-3" element={<LOD_04_3 />} />
               <Route path="/LOD-04-5" element={<ReceivingHistoryDetailRoute />} />
 
               {/* ②移動依頼管理：①行田工場から外部倉庫へ移動する場合（出庫） */}
               <Route path="/P401" element={<PCD_04_4 />} />
-              {/* ④在庫管理：在庫一覧（部品） */}
-              <Route path="/P501" element={<P501 />} />
-              {/* ④在庫管理：在庫詳細（品目） */}
-              <Route path="/P502" element={<P502 />} />
-              {/* ④在庫管理：在庫詳細（ロケ番） */}
-              <Route path="/P503" element={<P503 />} />
               {/* ②移動依頼管理：2. 移動依頼を確認する（生産管理） */}
               <Route path="/P403" element={<PCD_04_1 />} />
               <Route path="/P404" element={<PCD_04_5 />} />

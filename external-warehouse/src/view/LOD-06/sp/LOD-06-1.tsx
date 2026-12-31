@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/material';
 import { useNotify } from 'react-admin';
+import { useNavigate } from 'react-router-dom';
 import useApiRequest from '../../../adapters/apiUtil';
-import { spSquareInputStyle, spSquareReadonlyStyle, spSx } from '../../../styles/spSx';
+import { spSquareInputStyle, spSx } from '../../../styles/spSx';
 import { formatIssuedPalletNo } from '../../../utils/palletData';
 import type { ApiPallet, OptionItem } from '../../../utils/palletData';
 import LOD_99_4 from '../../LOD-99/sp/LOD-99-4';
@@ -20,35 +21,35 @@ const formColumn: React.CSSProperties = {
     minWidth: 0,
 };
 
-/** 読取ボタン横の赤字注記 */
-const hintStyle: React.CSSProperties = {
-    color: '#e00000',
-    fontSize: '12px',
-    fontWeight: 700,
-    lineHeight: 1.4,
-};
-
 /** テスト用に手入力できる読取欄 */
 const scanInputStyle: React.CSSProperties = {
     ...spSquareInputStyle,
     width: '100%',
 };
 
-/** 読み取り結果の表示欄 */
-const valueBoxStyle: React.CSSProperties = {
-    ...spSquareReadonlyStyle,
-    width: '100%',
-    height: 'auto',
-    minHeight: '25.56px',
-    lineHeight: 1.5,
-    whiteSpace: 'pre-wrap',
-};
-
-/** 読取・確定ボタン（画面左に置く） */
-const actionButtonStyle: React.CSSProperties = {
+/** 読取ボタン。画像どおり文字が収まる幅にする */
+const scanButtonStyle: React.CSSProperties = {
     ...spSx.primaryButton,
     width: 'auto',
-    padding: '0 16px',
+    minWidth: '210px',
+    padding: '0 18px',
+    borderRadius: '8px',
+    // 縦積みの中で横いっぱいに伸びないよう、左寄せのままにする
+    alignSelf: 'flex-start',
+};
+
+/** 画面下部の TOPへ戻る。枠線付きのボタンにする */
+const topBackButtonStyle: React.CSSProperties = {
+    ...spSx.secondaryButton,
+    borderRadius: '8px',
+    borderColor: 'var(--mui-page-header-color)',
+    color: 'var(--mui-page-header-color)',
+};
+
+/** 画面下部の確定 */
+const confirmButtonStyle: React.CSSProperties = {
+    ...spSx.primaryButton,
+    borderRadius: '8px',
 };
 
 /** パレット読取で画面に出す内容 */
@@ -94,13 +95,15 @@ const formatQuantity = (value: number): string => {
 };
 
 /**
- * ロケ入庫登録画面（SP401）
+ * 外部ロケ入庫画面（LOD-06-1）
  *
+ * 画面イメージ：パレット情報を読み取り、移動情報の入庫ロケと担当者を入れて確定する。
  * パレット番号は、パレット状態が作成のものだけ読み取れる。
  * 入庫ロケは、ロケーションマスタに存在し、移動先倉庫のロケだけ読み取れる。
  * 確定でパレット状態を入庫にし、在庫情報詳細と在庫履歴を登録する。
  */
 const LOD_06_1: React.FC = () => {
+    const navigate = useNavigate();
     const notify = useNotify();
     const { request } = useApiRequest();
     const [scanKind, setScanKind] = useState<ScanKind>('pallet');
@@ -112,14 +115,9 @@ const LOD_06_1: React.FC = () => {
     const [form, setForm] = useState<InboundForm>(EMPTY_FORM);
     const [locationCode, setLocationCode] = useState('');
     const [palletNoInput, setPalletNoInput] = useState('');
+    // 移動情報の担当者。画面イメージの入力欄
+    const [inboundOperator, setInboundOperator] = useState('');
     const [processing, setProcessing] = useState(false);
-
-    /** 入力欄で Enter を押したときは、読取ボタンと同じ処理にする */
-    const submitOnEnter = (event: React.KeyboardEvent<HTMLInputElement>, action: () => void) => {
-        if (event.key !== 'Enter') return;
-        event.preventDefault();
-        action();
-    };
 
     /** 区分名と倉庫名の一覧を、読取結果の表示に使う */
     useEffect(() => {
@@ -288,6 +286,7 @@ const LOD_06_1: React.FC = () => {
             setForm(EMPTY_FORM);
             setPalletNoInput('');
             setLocationCode('');
+            setInboundOperator('');
             notify('notify.pallet.inbound_registered', { type: 'success' });
         } finally {
             setProcessing(false);
@@ -296,114 +295,109 @@ const LOD_06_1: React.FC = () => {
 
     const canConfirm = Boolean(form.palletNo && locationCode) && !processing;
 
+    /** 未読取、または値が空のときは「-」を出す */
+    const showValue = (value: string) => (
+        <span style={spSx.fieldValue}>{value || '-'}</span>
+    );
+
     return (
         <Box sx={spSx.page}>
             <Box sx={spSx.titleBar}>
-                <label style={spSx.title}>ロケ入庫登録</label>
+                <label style={spSx.title}>外部ロケ入庫</label>
             </Box>
 
             <div style={formColumn}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <button type="button" style={actionButtonStyle} onClick={() => handleStartScan('pallet')}>
-                        パレット番号読取
-                    </button>
-                    <span style={hintStyle}>※パレ番バーコード読むと下記情報が表示</span>
-                </div>
+                <div style={spSx.sectionTitle}>■パレット情報</div>
+                <button type="button" style={scanButtonStyle} onClick={() => handleStartScan('pallet')}>
+                    パレット番号を読み取る
+                </button>
 
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>パレット番号</span>
-                    <input
-                        style={scanInputStyle}
-                        value={palletNoInput}
-                        placeholder="パレット番号を入力"
-                        onChange={(event) => setPalletNoInput(event.target.value)}
-                        onKeyDown={(event) => submitOnEnter(event, () => { void applyPalletScan(palletNoInput); })}
-                    />
+                    {showValue(palletNoInput || form.palletNo)}
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>品目CD</span>
-                    <div style={valueBoxStyle}>{form.itemCode}</div>
+                    {showValue(form.itemCode)}
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>品目名</span>
-                    <div style={valueBoxStyle}>{form.itemName}</div>
+                    {showValue(form.itemName)}
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>品目区分</span>
-                    <div style={{ ...valueBoxStyle, width: '46%' }}>{form.categoryLabel}</div>
+                    {showValue(form.categoryLabel)}
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>数量</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ ...valueBoxStyle, width: '58%', textAlign: 'right' }}>
-                            {formatQuantity(form.quantity)}
-                        </div>
-                        <span style={{ color: '#212121', fontSize: '14px' }}>個</span>
-                    </div>
+                    {showValue(formatQuantity(form.quantity) ? `${formatQuantity(form.quantity)}個` : '')}
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>担当者</span>
-                    <div style={{ ...valueBoxStyle, width: '46%' }}>{form.operatorName}</div>
+                    {showValue(form.operatorName)}
                 </div>
-                <div>
-                    <div style={spSx.fieldLabel}>初物フラグ</div>
-                    <label style={{ display: 'inline-flex', marginLeft: '12px', marginTop: '4px' }}>
-                            <input type="checkbox" checked={form.firstOfSeason} disabled />
-                    </label>
+                <div style={spSx.field}>
+                    <span style={spSx.fieldLabel}>初期フラグ</span>
+                    {showValue(form.palletNo ? (form.firstOfSeason ? '初物' : '通常') : '')}
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>システム備考</span>
-                    <div style={valueBoxStyle}>{form.systemRemark}</div>
+                    {showValue(form.systemRemark)}
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>移動先倉庫</span>
-                    <div style={valueBoxStyle}>{form.warehouseName}</div>
+                    {showValue(form.warehouseName)}
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>備考1</span>
-                    <div style={{ ...valueBoxStyle, minHeight: '72px' }}>{form.memo1}</div>
+                    {showValue(form.memo1)}
                 </div>
                 <div style={spSx.field}>
                     <span style={spSx.fieldLabel}>備考2</span>
-                    <div style={{ ...valueBoxStyle, minHeight: '72px' }}>{form.memo2}</div>
+                    {showValue(form.memo2)}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap' }}>
-                    <button type="button" style={actionButtonStyle} onClick={() => handleStartScan('location')}>
-                        入庫ロケ読取
-                    </button>
-                    <span style={hintStyle}>
-                        入庫ロケ読取 ※ロケバーコードを読み取ると出てくる（ロケにバーコードが貼ってある前提）
-                    </span>
+                <div style={spSx.sectionTitle}>■移動情報</div>
+                <button type="button" style={scanButtonStyle} onClick={() => handleStartScan('location')}>
+                    ロケーション番号を読み取る
+                </button>
+                <div style={spSx.field}>
+                    <span style={spSx.fieldLabel}>入庫ロケ番号</span>
+                    {showValue(locationCode)}
                 </div>
-                <input
-                    style={scanInputStyle}
-                    value={locationCode}
-                    placeholder="入庫ロケを入力"
-                    onChange={(event) => setLocationCode(event.target.value)}
-                    onKeyDown={(event) => submitOnEnter(event, () => { void applyLocationScan(locationCode); })}
-                />
-
-                <div>
-                    <button
-                        type="button"
-                        style={canConfirm ? actionButtonStyle : { ...actionButtonStyle, ...spSx.buttonDisabled }}
-                        onClick={handleConfirm}
-                        disabled={!canConfirm}
-                    >
-                        確定
-                    </button>
+                <div style={spSx.field}>
+                    <span style={spSx.fieldLabel}>担当者</span>
+                    <input
+                        style={scanInputStyle}
+                        value={inboundOperator}
+                        onChange={(event) => setInboundOperator(event.target.value)}
+                    />
                 </div>
             </div>
 
+            <Box sx={{ ...spSx.buttonBar, marginTop: '8px' }}>
+                <button type="button" style={topBackButtonStyle} onClick={() => navigate('/Top')}>
+                    TOPへ戻る
+                </button>
+                <button
+                    type="button"
+                    style={canConfirm ? confirmButtonStyle : { ...confirmButtonStyle, ...spSx.buttonDisabled }}
+                    onClick={handleConfirm}
+                    disabled={!canConfirm}
+                >
+                    確定
+                </button>
+            </Box>
+
             <LOD_99_4
                 open={cameraOpen && scanKind === 'pallet'}
+                title="パレット番号を読み取る"
                 onClose={() => setCameraOpen(false)}
                 onScan={(value) => { void applyPalletScan(value); }}
             />
             <LOD_99_5
                 open={cameraOpen && scanKind === 'location'}
-                title="入庫ロケ読取"
+                title="ロケーション番号を読み取る"
                 onClose={() => setCameraOpen(false)}
                 onScan={(value) => { void applyLocationScan(value); }}
             />

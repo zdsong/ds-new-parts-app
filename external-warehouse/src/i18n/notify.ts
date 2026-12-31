@@ -62,6 +62,8 @@ const notifyMessages = {
         print_after_issue: '発番後に番号表を印刷できます。',
         print_page_unavailable: 'この端末では印刷画面を開けませんでした。ブラウザ（Safari / Chrome）で開いてください。',
         select_pallets_to_print: '番号表を印刷するパレットを選択してください。',
+        select_pallets_to_csv: 'CSV出力するパレットを選択してください。',
+        csv_exported: 'CSVを出力しました。',
         print_sheet_count: '%{count} 枚のパレット番号表を印刷します。',
         print_window_popup_failed: '印刷用ウィンドウを開けませんでした。ポップアップブロックを解除してください。',
         print_dialog_unavailable: 'この端末では印刷ダイアログを開けません。',
@@ -80,6 +82,8 @@ const notifyMessages = {
         outbound_empty: '本日の出庫データはありません。',
         outbound_registered: '出庫を登録しました。',
         outbound_no_stock: '出庫する在庫が見つかりません。',
+        outbound_qty_required: '出庫数量を入力してください。',
+        outbound_qty_mismatch: '出庫数量が移動依頼の数量と一致しません。',
     },
     transfer: {
         registration_not_found: '移動登録情報を確認できません。',
@@ -139,6 +143,9 @@ const notifyMessages = {
         history_missing: '受入履歴が見つかりません。',
         select_product_rows: '製品の受入を選択してください。',
         warehouse_changed: '保存先倉庫を変更しました。',
+        select_allocate_rows: '振り分ける受入を選択してください。',
+        allocate_warehouse_required: '保管倉庫を選択してください。',
+        allocated: '振り分けを確定しました。',
     },
     userRelation: {
         select_warehouse: '保管倉庫を選択してください。',

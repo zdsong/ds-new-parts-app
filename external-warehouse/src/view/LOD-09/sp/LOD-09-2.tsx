@@ -5,7 +5,7 @@ import { SimpleForm } from 'react-admin';
 import FormInput from '../../../compontent/FormInput';
 import { spFormInputSx, spSx } from '../../../styles/spSx';
 import type { OptionItem } from '../../../utils/palletData';
-import type { LocationStatusCondition } from '../locationStatusData';
+import { STORAGE_TYPE_OPTIONS, type LocationStatusCondition } from '../locationStatusData';
 
 interface LocationSearchPopupProps {
     open: boolean;
@@ -24,8 +24,15 @@ const EMPTY_CONDITION: LocationStatusCondition = {
     itemName: '',
     inboundFrom: '',
     inboundTo: '',
+    // 初物フラグの初期値は「すべて」
     firstArticle: '',
 };
+
+const FIRST_ARTICLE_OPTIONS = [
+    { key: '', value: 'すべて' },
+    { key: '1', value: 'あり' },
+    { key: '0', value: 'なし' },
+];
 
 /** 選択値を取り出す */
 const normalizeChoiceValue = (value: unknown): string => {
@@ -37,6 +44,7 @@ const normalizeChoiceValue = (value: unknown): string => {
  * 保管状況検索 popup（LOD-09-2）
  *
  * スマホの保管状況確認で、絞り込み条件を指定する。
+ * 条件項目は PC の保管状況確認と同じにする。
  */
 const LOD_09_2: React.FC<LocationSearchPopupProps> = ({ open, condition, warehouseOptions, onClose, onSearch }) => {
     const [formKey, setFormKey] = useState(0);
@@ -67,9 +75,12 @@ const LOD_09_2: React.FC<LocationSearchPopupProps> = ({ open, condition, warehou
                         toolbar={false}
                         defaultValues={condition}
                         onSubmit={(values: Record<string, unknown>) => {
+                            const storageTypes = Array.isArray(values?.storageTypes)
+                                ? values.storageTypes.map((value) => normalizeChoiceValue(value)).filter(Boolean)
+                                : [];
                             onSearch({
                                 warehouse: normalizeChoiceValue(values?.warehouse),
-                                storageTypes: [],
+                                storageTypes,
                                 locCd: String(values?.locCd || '').trim(),
                                 palletNo: String(values?.palletNo || '').trim(),
                                 itemCode: String(values?.itemCode || '').trim(),
@@ -82,10 +93,18 @@ const LOD_09_2: React.FC<LocationSearchPopupProps> = ({ open, condition, warehou
                     >
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
                             <FormInput type={'filter-select'} source="warehouse" label="倉庫" structure="top-bottom" sx={spFormInputSx} choices={warehouseOptions} />
+                            <FormInput
+                                type={'multiple-choice'}
+                                source="storageTypes"
+                                label="保管区分"
+                                structure="top-bottom"
+                                sx={spFormInputSx}
+                                choices={STORAGE_TYPE_OPTIONS}
+                            />
                             <FormInput type={'text'} source="locCd" label="ロケ番" structure="top-bottom" sx={spFormInputSx} />
+                            <FormInput type={'text'} source="palletNo" label="パレット番号" structure="top-bottom" sx={spFormInputSx} />
                             <FormInput type={'text'} source="itemCode" label="品目CD" structure="top-bottom" sx={spFormInputSx} />
                             <FormInput type={'text'} source="itemName" label="品目名" structure="top-bottom" sx={spFormInputSx} />
-                            <FormInput type={'text'} source="palletNo" label="パレット番号" structure="top-bottom" sx={spFormInputSx} />
                             <FormInput
                                 type={'input-daterange'}
                                 source="inboundDate"
@@ -95,6 +114,14 @@ const LOD_09_2: React.FC<LocationSearchPopupProps> = ({ open, condition, warehou
                                 onChange={(value: { startDate?: string; endDate?: string }) =>
                                     setDateRange({ startDate: value?.startDate || '', endDate: value?.endDate || '' })
                                 }
+                            />
+                            <FormInput
+                                type={'radio'}
+                                source="firstArticle"
+                                label="初物フラグ"
+                                structure="top-bottom"
+                                sx={spFormInputSx}
+                                choices={FIRST_ARTICLE_OPTIONS}
                             />
                             <div style={spSx.buttonBar}>
                                 <button

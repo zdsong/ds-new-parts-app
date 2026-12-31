@@ -23,7 +23,7 @@ import {
  * 移動依頼(出庫)一覧画面（LOD-03-5 / SP）
  *
  * 画面イメージ：WF LOD_タスク管理 の移動依頼(出庫)一覧。
- * 条件変更は検索 popup で行い、外部ロケ出庫登録から LOD-07-1 へ進む。
+ * 条件変更は検索 popup で行い、外部ロケ出庫から LOD-07-1 へ進む。
  */
 
 const INITIAL_CONDITION: MoveTaskCondition = {
@@ -148,9 +148,9 @@ const LOD_03_5: React.FC = () => {
                                 <button
                                     type="button"
                                     style={{ ...spSx.primaryButton, width: 'auto', minWidth: '140px', height: '36px', padding: '0 12px' }}
-                                    onClick={() => navigate('/SP501')}
+                                    onClick={() => navigate('/LOD-07-1')}
                                 >
-                                    外部ロケ出庫登録
+                                    外部ロケ出庫
                                 </button>
                             </div>
                         </div>

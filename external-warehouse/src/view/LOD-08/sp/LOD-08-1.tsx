@@ -16,6 +16,16 @@ import { loadSavedMovePallets, nowText, saveSavedMovePallets, SavedMovePallet } 
  * パレット番号を読み取り、一時保存または保存リストへ進む。
  */
 
+/** 読取ボタン。文言が長いので、外部ロケ入庫と同じ幅にする */
+const scanButtonStyle: React.CSSProperties = {
+    ...spSx.primaryButton,
+    width: 'auto',
+    minWidth: '210px',
+    padding: '0 18px',
+    borderRadius: '8px',
+    alignSelf: 'flex-start',
+};
+
 const EMPTY_FORM: SavedMovePallet = {
     id: '',
     palletNo: '',
@@ -125,9 +135,8 @@ const LOD_08_1: React.FC = () => {
             </Box>
             <div style={spSx.sectionTitle}>■パレット情報</div>
             <Box sx={spSx.card}>
-                <div style={{ fontSize: '13px' }}>パレット番号を読み取る</div>
-                <button type="button" style={spSx.primaryButton} onClick={() => setScanOpen(true)}>
-                    読取
+                <button type="button" style={scanButtonStyle} onClick={() => setScanOpen(true)}>
+                    パレット番号を読み取る
                 </button>
                 {fields.map(([label, value]) => (
                     <div key={label} style={spSx.field}>
